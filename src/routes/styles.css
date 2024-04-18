@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    .post-body p {
+        @apply my-3;
+    }
+    .post-body h1,
+    .post-body h2 {
+        @apply py-2;
+    }
+    a {
+        @apply text-blue-500;
+        @apply no-underline;
+        @apply hover:underline;
+    }
+    .post-body pre {
+        @apply bg-gray-100;
+        @apply rounded;
+        @apply font-mono;
+        @apply text-base;
+        @apply p-2;
+        @apply md:p-4;
+        @apply overflow-x-auto;
+    }
+    .post-body code {
+        @apply break-words;
+        @apply bg-gray-100;
+        @apply rounded;
+        @apply font-mono;
+    }
+
+    ul {
+        @apply list-disc;
+        @apply list-inside;
+        @apply py-2;
+    }
+
+    h1 {
+        font-size: 3rem;
+        line-height: normal;
+    }
+
+    h2 {
+        font-size: 2rem;
+        line-height: normal;
+    }
+
+    .post-body img {
+        @apply py-4;
+    }
+
+    .published-at,
+    .tag {
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+}
+
+body {
+    font: 400 20px/1.6 "Roboto",Georgia,Cambria,"Times New Roman",Times,serif;
+    background: #fff;
+    color: #333;
+}
+
+.post-body code[class*=language-],
+.post-body pre[class*=language-] {
+    font-size: 1rem;
+}
+
+@media screen and (max-width: 768px) {
+	h1 {
+        font-size: 2rem;
+        line-height: normal;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+        line-height: normal;
+    }
+	body {
+		font: 400 16px/1.6 "Noto Serif",Georgia,Cambria,"Times New Roman",Times,serif;
+	}
+}

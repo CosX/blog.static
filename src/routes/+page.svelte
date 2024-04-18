@@ -1,0 +1,23 @@
+<script>
+	export let data;
+	const posts = data.posts;
+</script>
+
+
+<svelte:head>
+	<title>Karl Solgård</title>
+	<meta name="description" content="Karl's blog" />
+</svelte:head>
+<div>
+	<img class="w-40 h-40 rounded-full mb-4" src="https://en.gravatar.com/userimage/108079163/2a6c529c592f15c7ba21dca2215e1da4.jpeg" alt="Avatar of Author" height="40" width="40">
+</div>
+<h1>Karl Solgård</h1>
+<p class="mb-4">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>.</p>
+<p>Posts:</p>
+<ul>
+	{#each posts as post}
+	<li>
+		<a class="nav-link" href="{post.slug}">{post.title}</a> @ {post.publishedAt.split('T')[0]}
+	</li>
+	{/each}
+</ul>
