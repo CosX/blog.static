@@ -59,7 +59,7 @@
 }
 
 body {
-    font: 400 20px/1.6 "Roboto",Georgia,Cambria,"Times New Roman",Times,serif;
+    font: 400 20px/1.6 Georgia,Cambria,"Times New Roman",Times,serif;
     background: #fff;
     color: #333;
 }
@@ -80,6 +80,6 @@ body {
         line-height: normal;
     }
 	body {
-		font: 400 16px/1.6 "Noto Serif",Georgia,Cambria,"Times New Roman",Times,serif;
+		font: 400 16px/1.6 Georgia,Cambria,"Times New Roman",Times,serif;
 	}
 }

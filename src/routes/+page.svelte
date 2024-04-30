@@ -13,11 +13,22 @@
 </div>
 <h1>Karl Solgård</h1>
 <p class="mb-4">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>.</p>
-<p>Posts:</p>
-<ul>
-	{#each posts as post}
-	<li>
-		<a class="nav-link" href="{post.slug}">{post.title}</a> @ {post.publishedAt.split('T')[0]}
-	</li>
-	{/each}
-</ul>
+<section>
+	<p>Posts:</p>
+	<ul>
+		{#each posts as post}
+		<li>
+			<a class="nav-link" href="posts/{post.slug}">{post.title}</a>
+		</li>
+		{/each}
+	</ul>
+</section>
+
+<section>
+	<p>Demos:</p>
+	<ul>
+		<li>
+			<a class="nav-link" href="/demos/minesweeper">Minesweeper made with svelte</a>
+		</li>
+	</ul>
+</section>
