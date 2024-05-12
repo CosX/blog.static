@@ -18,7 +18,7 @@
 </div>
 
 <div class="flex w-full items-center px-4 py-12">
-    <img class="w-10 h-10 rounded-full mr-4" src="https://en.gravatar.com/userimage/108079163/2a6c529c592f15c7ba21dca2215e1da4.jpeg" alt="Avatar of Author" height="10" width="10">
+    <img class="w-10 h-10 rounded-full mr-4" src="/images/karl-solgard-modified.png" alt="Avatar of Author" height="10" width="10">
     <div class="flex-1 px-2">
         <p class="font-bold leading-none mb-2">Karl Solgård</p>
         <p class="text-gray-600 text-xs md:text-base">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>.</p>
