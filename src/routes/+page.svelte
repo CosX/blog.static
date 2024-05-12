@@ -27,9 +27,6 @@
 <section>
 	<p>Demos:</p>
 	<ul>
-		<!-- <li>
-			<a class="nav-link" href="/demos/sand-game">Cellular automata: Sand simulation</a>
-		</li> -->
 		<li>
 			<a class="nav-link" href="/demos/minesweeper">Minesweeper made with svelte</a>
 		</li>
