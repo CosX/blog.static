@@ -5,7 +5,7 @@
 
 <svelte:head>
 	<title>{data.post.title}</title>
-	<meta name="description" content="{data.post.title}" />
+	<meta name="description" content="{data.metaDescription}" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet" />
 </svelte:head>
 {#each tags as tag}
@@ -21,6 +21,6 @@
     <img class="w-10 h-10 rounded-full mr-4" src="/images/karl-solgard-modified.png" alt="Avatar of Author" height="10" width="10">
     <div class="flex-1 px-2">
         <p class="font-bold leading-none mb-2">Karl Solgård</p>
-        <p class="text-gray-600 text-xs md:text-base">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>.</p>
+        <p class="text-gray-600 text-xs md:text-base">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>. Email me: <a href="mailto:karl@solgard.solutions">karl@solgard.solutions</a></p>
     </div>
 </div>

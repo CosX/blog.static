@@ -11,7 +11,7 @@
         @apply py-2;
     }
     a {
-        @apply text-blue-500;
+        @apply text-blue-800;
         @apply no-underline;
         @apply hover:underline;
     }
@@ -78,6 +78,22 @@ body {
 .post-body pre[class*=language-] {
     font-size: 1rem;
 }
+
+ /* accessibility fixes for prismjs */
+
+ .token.comment {
+    color: #adb8c2 !important;
+  }
+
+  .token.important {
+    color: #f3a344 !important;
+  }
+
+  .token.tag,
+  .token.property,
+  .token.constant {
+    color: #fc92b6 !important;
+  }
 
 @media screen and (max-width: 768px) {
 	h1 {

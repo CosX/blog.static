@@ -1,5 +1,6 @@
 import { createClient } from '@sanity/client';
 import md from 'markdown-it';
+import strip from 'remove-markdown'
 import prism from 'markdown-it-prism';
 
 export async function load({ params }: { params: { slug: string } }) {
@@ -15,6 +16,7 @@ export async function load({ params }: { params: { slug: string } }) {
         publishedAt,
         'tags': tags[]->title,
         title,
+        metaDescription,
         'body': body[] {
             _type == 'Markdown' => {
                 content
@@ -29,12 +31,15 @@ export async function load({ params }: { params: { slug: string } }) {
 
     const markdown = new md();
 	markdown.use(prism);
+    const contentMd = post.body
+    .filter(x => x.content !== null)
+    .map(x => x.content).join('\n');
 
-    const content = await markdown.render(post.body
-        .filter(x => x.content !== null)
-        .map(x => x.content).join('\n'));
+    const content = await markdown.render(contentMd);
 
-    return {post, content};
+    const metaDescription = post.metaDescription || strip(contentMd).slice(0, 150) + '...'; 
+
+    return {post, content, metaDescription};
 }
 
 export const prerender = true;
