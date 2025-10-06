@@ -1,4 +1,4 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
 Sitemap: https://blog.solgard.solutions/sitemap.xml
