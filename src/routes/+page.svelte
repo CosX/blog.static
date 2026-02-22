@@ -1,13 +1,19 @@
 <script>
+	import SEO from '$lib/SEO.svelte';
+	
 	export let data;
 	const posts = data.posts;
+	
+	const siteUrl = 'https://blog.solgard.solutions';
+	const description = 'Norwegian software developer blog. Learn about Kubernetes, Raspberry Pi, .NET, web development, and more. Sharing technical knowledge and projects.';
 </script>
 
-
-<svelte:head>
-	<title>Karl Solgård</title>
-	<meta name="description" content="Karl's blog" />
-</svelte:head>
+<SEO 
+	title="Karl Solgård - Software Developer Blog"
+	description={description}
+	url={siteUrl}
+	type="website"
+/>
 <div>
 	<img class="w-40 h-40 rounded-full mb-4" src="/images/karl-solgard-modified.png" alt="Avatar of Author" height="40" width="40">
 </div>

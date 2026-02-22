@@ -1,17 +1,7 @@
-//tailwind.config.js
-module.exports = {
-  purge: {
-    enabled: true,
-    content: [
-      './**/*.svelte',
-      './**/*.html'
-    ],
-  },
-  darkMode: false, // or 'media' or 'class'
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./src/**/*.{html,js,svelte,ts}'],
   theme: {
-    extend: {},
-  },
-  variants: {
     extend: {},
   },
   plugins: [],

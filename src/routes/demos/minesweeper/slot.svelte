@@ -1,10 +1,10 @@
-<script>
+<script lang="ts">
     import { createEventDispatcher } from "svelte";
 
     const dispatch = createEventDispatcher();
-    export let current;
-    export let ri;
-    export let si;
+    export let current: any;
+    export let ri: number;
+    export let si: number;
 
     const click = () => {
         if (current.isFlagged) return;
@@ -12,7 +12,7 @@
         dispatch("slotClicked", { ...current, ri, si });
     };
 
-    const contextmenu = (e) => {
+    const contextmenu = (e: Event) => {
         e.preventDefault();
         current.isFlagged = !current.isFlagged;
         dispatch("slotRightClicked", { ...current, ri, si });

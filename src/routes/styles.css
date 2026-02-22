@@ -1,40 +1,44 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 @layer base {
     .post-body p {
-        @apply my-3;
+        margin: 0.75rem 0;
     }
     .post-body h1,
     .post-body h2 {
-        @apply py-2;
+        padding: 0.5rem 0;
     }
     a {
-        @apply text-blue-800;
-        @apply no-underline;
-        @apply hover:underline;
+        color: #1e40af;
+        text-decoration: none;
+    }
+    a:hover {
+        text-decoration: underline;
     }
     .post-body pre {
-        @apply bg-gray-100;
-        @apply rounded;
-        @apply font-mono;
-        @apply text-base;
-        @apply p-2;
-        @apply md:p-4;
-        @apply overflow-x-auto;
+        background-color: #f3f4f6;
+        border-radius: 0.25rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 1rem;
+        padding: 0.5rem;
+        overflow-x: auto;
+    }
+    @media (min-width: 768px) {
+        .post-body pre {
+            padding: 1rem;
+        }
     }
     .post-body code {
-        @apply break-words;
-        @apply bg-gray-100;
-        @apply rounded;
-        @apply font-mono;
+        word-break: break-word;
+        background-color: #f3f4f6;
+        border-radius: 0.25rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
 
     ul {
-        @apply list-disc;
-        @apply list-inside;
-        @apply py-2;
+        list-style-type: disc;
+        list-style-position: inside;
+        padding: 0.5rem 0;
     }
 
     h1 {
@@ -58,7 +62,7 @@
     }
 
     .post-body img {
-        @apply py-4;
+        padding: 1rem 0;
     }
 
     .published-at,

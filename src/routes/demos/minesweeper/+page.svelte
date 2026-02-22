@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+    import SEO from '$lib/SEO.svelte';
     import Slot from "./slot.svelte";
     import { createMinesweeperBoard, crawlOpenSlots, reveal } from "./game";
     import settings from "./settings";
@@ -8,7 +9,7 @@
     export let suspense = false;
     export let flagsPlaced = 0;
 
-    const slotClicked = (event) => {
+    const slotClicked = (event: CustomEvent) => {
         const slotClicked = event.detail;
         suspense = false;
         if (
@@ -39,6 +40,13 @@
         flagsPlaced = 0;
     };
 </script>
+
+<SEO 
+    title="Minesweeper Game - Play Online | Karl Solgård"
+    description="Play Minesweeper online! A classic puzzle game built with Svelte. Test your logic and strategy skills by clearing the board without hitting any mines."
+    url="https://blog.solgard.solutions/demos/minesweeper"
+    type="website"
+/>
 
 <div class="middle">
     <h1>Sveltesweeper / Minesvelter</h1>

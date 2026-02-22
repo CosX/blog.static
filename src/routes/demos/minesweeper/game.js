@@ -1,20 +1,31 @@
+// @ts-check
 import settings from './settings';
 
+/**
+ * @param {Array<{width: number, height: number}>} bombPositions
+ * @param {number} width
+ * @param {number} height
+ */
 const containsBombsAtElement = (bombPositions, width, height) =>
     bombPositions.some(bomb => bomb.width === width && bomb.height === height);
 
+/**
+ * @param {number | undefined} slot
+ */
 const applyNearbyBomb = (slot) => typeof (slot) !== 'undefined' ? slot + 1 : 1;
 
-const createBombPositions = () =>
-    [...Array(settings.bombs).keys()].reduce((bombPositions) => {
-        while (bombPositions.length < settings.bombs) {
-            const width = Math.floor(Math.random() * settings.board.width);
-            const height = Math.floor(Math.random() * settings.board.height);
-            if (!containsBombsAtElement(bombPositions, width, height)) {
-                return [...bombPositions, { width, height }];
-            }
+const createBombPositions = () => {
+    /** @type {Array<{width: number, height: number}>} */
+    const positions = [];
+    while (positions.length < settings.bombs) {
+        const width = Math.floor(Math.random() * settings.board.width);
+        const height = Math.floor(Math.random() * settings.board.height);
+        if (!containsBombsAtElement(positions, width, height)) {
+            positions.push({ width, height });
         }
-    }, []);
+    }
+    return positions;
+};
 
 export const createMinesweeperBoard = () => {
     const minesweeperSlot = {
@@ -26,18 +37,18 @@ export const createMinesweeperBoard = () => {
     };
 
     const bombPositions = createBombPositions();
-    const nearbyBombsMap = bombPositions.reduce((bombPositions, currentvalue) => {
+    const nearbyBombsMap = bombPositions.reduce((/** @type {Record<string, number>} */ acc, currentvalue) => {
         for (let i = -1; i <= 1; i++) {
             for (let ii = -1; ii <= 1; ii++) {
                 if (i === 0 && ii === 0) continue;
                 if (currentvalue.width + i < 0 || currentvalue.height + ii < 0) continue;
                 if (currentvalue.width + i >= settings.board.width || currentvalue.height + ii >= settings.board.height) continue;
-                bombPositions[`${currentvalue.width + i},${currentvalue.height + ii}`] =
-                    applyNearbyBomb(bombPositions[`${currentvalue.width + i},${currentvalue.height + ii}`]);
+                acc[`${currentvalue.width + i},${currentvalue.height + ii}`] =
+                    applyNearbyBomb(acc[`${currentvalue.width + i},${currentvalue.height + ii}`]);
             }
         }
-        return bombPositions;
-    }, []);
+        return acc;
+    }, /** @type {Record<string, number>} */ ({}));
 
     const board = new Array(settings.board.height).fill(null)
         .map(() => new Array(settings.board.width).fill(minesweeperSlot));
@@ -54,6 +65,12 @@ export const createMinesweeperBoard = () => {
         ));
 }
 
+/**
+ * @param {any} board
+ * @param {number} ri
+ * @param {number} si
+ * @param {Array<{ri: number, si: number}>} toCrawl
+ */
 const crawl = (board, ri, si, toCrawl) => {
     if (ri < 0 || ri > settings.board.width + 1) return;
     if (si < 0 || si > settings.board.height + 1) return;
@@ -68,6 +85,11 @@ const crawl = (board, ri, si, toCrawl) => {
     }
 }
 
+/**
+ * @param {any} board
+ * @param {number} ri
+ * @param {number} si
+ */
 export const crawlOpenSlots = (board, ri, si) => {
     let toCrawl = [{ ri, si }];
     while (toCrawl.length) {
@@ -83,4 +105,7 @@ export const crawlOpenSlots = (board, ri, si) => {
     return board;
 }
 
-export const reveal = board => board.map(row => row.map(slot => { slot.isOpen = true; return slot; }));
+/**
+ * @param {any} board
+ */
+export const reveal = board => board.map((/** @type {any} */ row) => row.map((/** @type {any} */ slot) => { slot.isOpen = true; return slot; }));

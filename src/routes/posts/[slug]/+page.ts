@@ -32,8 +32,8 @@ export async function load({ params }: { params: { slug: string } }) {
     const markdown = new md();
 	markdown.use(prism);
     const contentMd = post.body
-    .filter(x => x.content !== null)
-    .map(x => x.content).join('\n');
+    .filter((x: any) => x.content !== null)
+    .map((x: any) => x.content).join('\n');
 
     const content = await markdown.render(contentMd);
 

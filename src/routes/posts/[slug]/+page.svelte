@@ -1,11 +1,22 @@
 <script>
+	import SEO from '$lib/SEO.svelte';
+	
 	export let data;
 	const tags = data.post.tags ?? [];
+	
+	const siteUrl = 'https://blog.solgard.solutions';
+	const postUrl = `${siteUrl}/posts/${data.post.slug}`;
 </script>
 
+<SEO 
+	title={data.post.title}
+	description={data.metaDescription}
+	url={postUrl}
+	type="article"
+	publishedTime={data.post.publishedAt}
+/>
+
 <svelte:head>
-	<title>{data.post.title}</title>
-	<meta name="description" content="{data.metaDescription}" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet" />
 </svelte:head>
 {#each tags as tag}
