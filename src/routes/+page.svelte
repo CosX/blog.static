@@ -39,5 +39,8 @@
 		<li>
 			<a class="nav-link" href="/demos/minesweeper">Minesweeper made with svelte</a>
 		</li>
+		<li>
+			<a class="nav-link" href="/demos/3d-cellular-automata">3D cellular automata (WebGPU)</a>
+		</li>
 	</ul>
 </section>
