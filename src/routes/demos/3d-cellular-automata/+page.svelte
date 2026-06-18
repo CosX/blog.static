@@ -70,6 +70,10 @@
 	let acc = 0;
 	let stepping = false; // guard against overlapping async steps
 
+	let fps = 0;
+	let emaFps = 0;
+	let lastFpsUpdate = 0;
+
 	onMount(() => {
 		supported = typeof navigator !== 'undefined' && 'gpu' in navigator;
 		if (!supported) return;
@@ -111,6 +115,14 @@
 		if (destroyed || !engine) return;
 		const dt = lastTime ? ts - lastTime : 0;
 		lastTime = ts;
+
+		if (dt > 0) {
+			emaFps = emaFps ? emaFps * 0.9 + (1000 / dt) * 0.1 : 1000 / dt;
+			if (ts - lastFpsUpdate > 250) {
+				fps = Math.round(emaFps);
+				lastFpsUpdate = ts;
+			}
+		}
 
 		if (playing && !stepping && speed > 0) {
 			const interval = 1000 / speed;
@@ -426,7 +438,7 @@
 				{/if}
 			</div>
 
-			<div class="readout">gen {stepCount} · {activeRule} · {engine?.gridN ?? gridInput}³</div>
+			<div class="readout">{fps} fps · gen {stepCount} · {activeRule} · {engine?.gridN ?? gridInput}³</div>
 		</aside>
 	{:else}
 		<button class="open-btn" title="Show settings" on:click={() => (panelOpen = true)}>⚙</button>
