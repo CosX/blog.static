@@ -121,18 +121,21 @@ export function packMask(table: boolean[]): number {
 // `density` = the seed fill that makes each rule behave well: low-birth "growth"
 // rules want a sparse seed so they expand from isolated points; high-count rules
 // want a dense seed or they fizzle.
-export const PRESETS: { name: string; rule: string; density: number }[] = [
-	{ name: "Conway 3D — Bays 5766 (B6/S5-7)", rule: 'B6/S5-7/2/M', density: 0.38 },
-	{ name: 'Bays 4555 (B5/S4-5)', rule: 'B5/S4-5/2/M', density: 0.2 },
-	{ name: 'Pulse Waves (Generations)', rule: 'B1-3/S3/10/M', density: 0.04 },
-	{ name: 'Diamond Growth (vN, 7 states)', rule: 'B1-3/S5-6/7/N', density: 0.05 },
-	{ name: 'Amoeba (5 states)', rule: 'B5-7,12-13,15/S9-26/5/M', density: 0.09 },
-	{ name: 'Clouds 1 (445 M)', rule: 'B4/S4/5/M', density: 0.3 },
-	{ name: 'Pyroclastic', rule: 'B4-7/S6-8/10/M', density: 0.35 },
-	{ name: 'Pyroclastic — Billows (8 states)', rule: 'B5-8/S5-9/8/M', density: 0.4 },
-	{ name: 'Pyroclastic — Ash (12 states)', rule: 'B4-6/S5-7/12/M', density: 0.35 },
-	{ name: 'Pyroclastic — Embers (chunky)', rule: 'B6-9/S7-10/6/M', density: 0.42 },
-	{ name: 'Pyroclastic — Smoke (15 states)', rule: 'B5-7/S7-9/15/M', density: 0.4 }
+// `seed` = central seed-block fraction that suits the rule. Low-birth "growth"
+// rules expand from a small central block (Softology look); dense rules want a
+// full random grid (seed 1).
+export const PRESETS: { name: string; rule: string; density: number; seed: number }[] = [
+	{ name: "Conway 3D — Bays 5766 (B6/S5-7)", rule: 'B6/S5-7/2/M', density: 0.38, seed: 1 },
+	{ name: 'Bays 4555 (B5/S4-5)', rule: 'B5/S4-5/2/M', density: 0.2, seed: 1 },
+	{ name: 'Pulse Waves (Generations)', rule: 'B1-3/S3/10/M', density: 0.04, seed: 0.15 },
+	{ name: 'Diamond Growth (vN, 7 states)', rule: 'B1-3/S5-6/7/N', density: 0.05, seed: 0.1 },
+	{ name: 'Amoeba (5 states)', rule: 'B5-7,12-13,15/S9-26/5/M', density: 0.09, seed: 0.5 },
+	{ name: 'Clouds 1 (445 M)', rule: 'B4/S4/5/M', density: 0.3, seed: 1 },
+	{ name: 'Pyroclastic', rule: 'B4-7/S6-8/10/M', density: 0.35, seed: 0.2 },
+	{ name: 'Pyroclastic — Billows (8 states)', rule: 'B5-8/S5-9/8/M', density: 0.4, seed: 0.2 },
+	{ name: 'Pyroclastic — Ash (12 states)', rule: 'B4-6/S5-7/12/M', density: 0.35, seed: 0.2 },
+	{ name: 'Pyroclastic — Embers (chunky)', rule: 'B6-9/S7-10/6/M', density: 0.42, seed: 0.2 },
+	{ name: 'Pyroclastic — Smoke (15 states)', rule: 'B5-7/S7-9/15/M', density: 0.4, seed: 0.2 }
 ];
 
 // Grid shapes confine the live cells to a sub-volume of the N³ box (cells

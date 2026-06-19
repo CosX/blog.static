@@ -26,6 +26,7 @@
 	let gridWarning = '';
 	let density = DEFAULT_DENSITY;
 	let gridShape = 0;
+	let seedRegion = 0.25; // central seed block as a fraction of the grid side (Softology-style growth)
 	let speed = 12; // generations per second
 	let aliveColor = '#40f2ff';
 	let dyingColor = '#f2267f';
@@ -97,6 +98,8 @@
 				ready = true;
 				engine.setAutoRotate(autoRotate, rotateSpeed);
 				engine.setProjection(isometric);
+				engine.setSeedRegion(seedRegion);
+				await reseed(); // apply the central seed block to the initial fill
 				resizeObserver = new ResizeObserver(() => engine?.resize());
 				resizeObserver.observe(canvas);
 				frameId = requestAnimationFrame(loop);
@@ -224,6 +227,11 @@
 		await reseed(); // refill the new shape
 	}
 
+	async function applySeedRegion() {
+		engine?.setSeedRegion(seedRegion);
+		await reseed();
+	}
+
 	// Jump to a random preset rule + random grid shape, then reseed. Used by the
 	// randomizer mode (fires on stale) and the 🔀 button.
 	async function randomScene() {
@@ -231,6 +239,8 @@
 		ruleInput = preset.rule;
 		applyRule();
 		density = preset.density;
+		seedRegion = preset.seed;
+		engine?.setSeedRegion(seedRegion);
 		gridShape = GRID_SHAPES[Math.floor(Math.random() * GRID_SHAPES.length)].value;
 		engine?.setDomain(gridShape);
 		await reseed();
@@ -272,6 +282,8 @@
 		applyRule();
 		if (preset) {
 			density = preset.density; // each rule gets the seed density that suits it
+			seedRegion = preset.seed; // ...and the seed-region that suits it
+			engine?.setSeedRegion(seedRegion);
 			reseed();
 		}
 	}
@@ -442,6 +454,25 @@
 					step="0.01"
 					bind:value={density}
 					on:change={reseed}
+				/>
+			</label>
+			<label class="slider">
+				Seed region: {seedRegion >= 0.99 ? 'full' : `${Math.round(seedRegion * 100)}%`}
+				<span class="info">
+					<span class="tip">
+						Confines the random starting fill to a <strong>central block</strong> of this fraction of
+						the grid, then the rule grows it outward into the empty space — the
+						Softology/Visions-of-Chaos look. <em>Full</em> seeds the whole grid (the old behaviour).
+						Smaller blocks make cleaner growing structures; very small ones can fizzle.
+					</span>
+				</span>
+				<input
+					type="range"
+					min="0.05"
+					max="1"
+					step="0.05"
+					bind:value={seedRegion}
+					on:change={applySeedRegion}
 				/>
 			</label>
 

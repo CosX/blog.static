@@ -77,6 +77,7 @@ export class Engine {
 	private uSeed = uniform(1, 'uint');
 	private uDensity = uniform(0.18, 'float');
 	private uDomain = uniform(0, 'int'); // grid shape: 0 cube, 1 sphere, 2 cylinder, 3 octahedron, 4 torus, 5 pyramid
+	private uSeedExtent = uniform(1, 'float'); // seed fill confined to a central block of this fraction of the grid side (1 = whole grid)
 	private uAliveColor = uniform(new THREE.Color('#40f2ff'));
 	private uDyingColor = uniform(new THREE.Color('#f2267f'));
 
@@ -90,6 +91,7 @@ export class Engine {
 	gridN: number;
 	private density: number;
 	private domainShape = 0; // grid shape (live region); persists across resize/reseed
+	private seedExtent = 1; // central-block seed fraction; persists across resize/reseed
 	step = 0; // generation counter
 
 	constructor(canvas: HTMLCanvasElement, opts: EngineOptions) {
@@ -237,6 +239,17 @@ export class Engine {
 		this.uDomain.value = shape;
 	}
 
+	/**
+	 * Confine the random seed to a central block of `fraction` of the grid side
+	 * (1 = whole grid). Small values mimic the Softology/Visions-of-Chaos style:
+	 * a little block of random cells in the centre that grows outward. Takes
+	 * effect on the next reseed.
+	 */
+	setSeedRegion(fraction: number): void {
+		this.seedExtent = fraction;
+		this.uSeedExtent.value = fraction;
+	}
+
 	private buildKernels(count: number): void {
 		const cells = this.cells!;
 		const N = this.uGridN;
@@ -314,7 +327,20 @@ export class Engine {
 			h.assign(h.bitXor(h.shiftRight(uint(15))));
 			const r = float(h).div(float(4294967295.0));
 
-			const born = r.lessThan(this.uDensity).and(this.insideDomain(x, y, z).equal(int(1)));
+			// central seed block: |offset| <= (extent * N / 2) on every axis, >=1 cell
+			const c = float(N).sub(1.0).mul(0.5);
+			const lim = float(N).mul(this.uSeedExtent).mul(0.5).max(1.0).toVar();
+			const inBlock = float(x)
+				.sub(c)
+				.abs()
+				.lessThanEqual(lim)
+				.and(float(y).sub(c).abs().lessThanEqual(lim))
+				.and(float(z).sub(c).abs().lessThanEqual(lim));
+
+			const born = r
+				.lessThan(this.uDensity)
+				.and(this.insideDomain(x, y, z).equal(int(1)))
+				.and(inBlock);
 			cells.element(uint(instanceIndex).add(this.uRead)).assign(select(born, uint(1), uint(0)));
 		})().compute(count);
 
