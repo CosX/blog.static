@@ -124,7 +124,9 @@ export function packMask(table: boolean[]): number {
 // `seed` = central seed-block fraction that suits the rule. Low-birth "growth"
 // rules expand from a small central block (Softology look); dense rules want a
 // full random grid (seed 1).
-export const PRESETS: { name: string; rule: string; density: number; seed: number }[] = [
+// `point: true` seeds a single centre cell instead of a random block — needed
+// for the additive (B1) rules that grow self-similar Sierpinski fractals.
+export const PRESETS: { name: string; rule: string; density: number; seed: number; point?: boolean }[] = [
 	{ name: "Conway 3D — Bays 5766 (B6/S5-7)", rule: 'B6/S5-7/2/M', density: 0.38, seed: 1 },
 	{ name: 'Bays 4555 (B5/S4-5)', rule: 'B5/S4-5/2/M', density: 0.2, seed: 1 },
 	{ name: 'Pulse Waves (Generations)', rule: 'B1-3/S3/10/M', density: 0.04, seed: 0.15 },
@@ -135,7 +137,12 @@ export const PRESETS: { name: string; rule: string; density: number; seed: numbe
 	{ name: 'Pyroclastic — Billows (8 states)', rule: 'B5-8/S5-9/8/M', density: 0.4, seed: 0.2 },
 	{ name: 'Pyroclastic — Ash (12 states)', rule: 'B4-6/S5-7/12/M', density: 0.35, seed: 0.2 },
 	{ name: 'Pyroclastic — Embers (chunky)', rule: 'B6-9/S7-10/6/M', density: 0.42, seed: 0.2 },
-	{ name: 'Pyroclastic — Smoke (15 states)', rule: 'B5-7/S7-9/15/M', density: 0.4, seed: 0.2 }
+	{ name: 'Pyroclastic — Smoke (15 states)', rule: 'B5-7/S7-9/15/M', density: 0.4, seed: 0.2 },
+	// Additive (B1) fractals — single centre seed, no survival, many states for
+	// the layered decay trail. These grow Sierpinski solids from one cell.
+	{ name: 'Fractal — Octahedron (B1/S vN, 24)', rule: 'B1/S/24/N', density: 0.5, seed: 0.05, point: true },
+	{ name: 'Fractal — Cube (B1/S Moore, 24)', rule: 'B1/S/24/M', density: 0.5, seed: 0.05, point: true },
+	{ name: 'Fractal — Octahedron stable (B1/S1 vN)', rule: 'B1/S1/2/N', density: 0.5, seed: 0.05, point: true }
 ];
 
 // Grid shapes confine the live cells to a sub-volume of the N³ box (cells

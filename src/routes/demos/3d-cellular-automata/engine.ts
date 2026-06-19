@@ -78,6 +78,7 @@ export class Engine {
 	private uDensity = uniform(0.18, 'float');
 	private uDomain = uniform(0, 'int'); // grid shape: 0 cube, 1 sphere, 2 cylinder, 3 octahedron, 4 torus, 5 pyramid
 	private uSeedExtent = uniform(1, 'float'); // seed fill confined to a central block of this fraction of the grid side (1 = whole grid)
+	private uPointSeed = uniform(0, 'int'); // 1 = seed a single centre cell (for additive/fractal rules) instead of random fill
 	private uAliveColor = uniform(new THREE.Color('#40f2ff'));
 	private uDyingColor = uniform(new THREE.Color('#f2267f'));
 
@@ -92,6 +93,7 @@ export class Engine {
 	private density: number;
 	private domainShape = 0; // grid shape (live region); persists across resize/reseed
 	private seedExtent = 1; // central-block seed fraction; persists across resize/reseed
+	private pointSeed = 0; // single-cell seed flag; persists across resize/reseed
 	step = 0; // generation counter
 
 	constructor(canvas: HTMLCanvasElement, opts: EngineOptions) {
@@ -250,6 +252,17 @@ export class Engine {
 		this.uSeedExtent.value = fraction;
 	}
 
+	/**
+	 * Seed a single live cell at the grid centre instead of a random fill. With
+	 * an additive rule (born on exactly 1 neighbour, e.g. B1/S…) this grows a
+	 * self-similar Sierpinski fractal; many states leave a layered decay trail.
+	 * Takes effect on the next reseed.
+	 */
+	setPointSeed(on: boolean): void {
+		this.pointSeed = on ? 1 : 0;
+		this.uPointSeed.value = this.pointSeed;
+	}
+
 	private buildKernels(count: number): void {
 		const cells = this.cells!;
 		const N = this.uGridN;
@@ -337,10 +350,16 @@ export class Engine {
 				.and(float(y).sub(c).abs().lessThanEqual(lim))
 				.and(float(z).sub(c).abs().lessThanEqual(lim));
 
-			const born = r
+			const random = r
 				.lessThan(this.uDensity)
 				.and(this.insideDomain(x, y, z).equal(int(1)))
 				.and(inBlock);
+
+			// single centre cell (for additive/fractal rules)
+			const cc = N.div(int(2));
+			const single = x.equal(cc).and(y.equal(cc)).and(z.equal(cc));
+
+			const born = select(this.uPointSeed.equal(int(1)), single, random);
 			cells.element(uint(instanceIndex).add(this.uRead)).assign(select(born, uint(1), uint(0)));
 		})().compute(count);
 

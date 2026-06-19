@@ -27,6 +27,7 @@
 	let density = DEFAULT_DENSITY;
 	let gridShape = 0;
 	let seedRegion = 0.25; // central seed block as a fraction of the grid side (Softology-style growth)
+	let pointSeed = false; // seed a single centre cell (for additive/fractal B1 rules)
 	let speed = 12; // generations per second
 	let aliveColor = '#40f2ff';
 	let dyingColor = '#f2267f';
@@ -99,6 +100,7 @@
 				engine.setAutoRotate(autoRotate, rotateSpeed);
 				engine.setProjection(isometric);
 				engine.setSeedRegion(seedRegion);
+				engine.setPointSeed(pointSeed);
 				await reseed(); // apply the central seed block to the initial fill
 				resizeObserver = new ResizeObserver(() => engine?.resize());
 				resizeObserver.observe(canvas);
@@ -232,6 +234,11 @@
 		await reseed();
 	}
 
+	async function applyPointSeed() {
+		engine?.setPointSeed(pointSeed);
+		await reseed();
+	}
+
 	// Jump to a random preset rule + random grid shape, then reseed. Used by the
 	// randomizer mode (fires on stale) and the 🔀 button.
 	async function randomScene() {
@@ -240,7 +247,9 @@
 		applyRule();
 		density = preset.density;
 		seedRegion = preset.seed;
+		pointSeed = !!preset.point;
 		engine?.setSeedRegion(seedRegion);
+		engine?.setPointSeed(pointSeed);
 		gridShape = GRID_SHAPES[Math.floor(Math.random() * GRID_SHAPES.length)].value;
 		engine?.setDomain(gridShape);
 		await reseed();
@@ -283,7 +292,9 @@
 		if (preset) {
 			density = preset.density; // each rule gets the seed density that suits it
 			seedRegion = preset.seed; // ...and the seed-region that suits it
+			pointSeed = !!preset.point; // additive fractal rules want a single centre cell
 			engine?.setSeedRegion(seedRegion);
+			engine?.setPointSeed(pointSeed);
 			reseed();
 		}
 	}
@@ -473,16 +484,33 @@
 					step="0.05"
 					bind:value={seedRegion}
 					on:change={applySeedRegion}
+					disabled={pointSeed}
 				/>
 			</label>
+			<label class="check" title="Seed a single cell at the centre instead of a random fill — for additive B1 rules that grow fractals">
+				<input type="checkbox" bind:checked={pointSeed} on:change={applyPointSeed} />
+				Single seed (fractal)
+				<span class="info">
+					<span class="tip">
+						Starts from one live cell at the grid centre. Combined with an <strong>additive</strong>
+						rule that births on exactly one neighbour (<code>B1/S…</code>), this grows a self-similar
+						<strong>Sierpinski</strong> solid; many <em>states</em> leave the layered decay trail. See
+						the <em>Fractal —</em> presets.
+					</span>
+				</span>
+			</label>
 
-			<div class="controls">
-				<label class="slider">
-					Grid (N³)
-					<input class="num" type="number" min="8" max="512" step="8" bind:value={gridInput} />
-				</label>
-				<button class="btn" on:click={applyGrid}>Resize</button>
-			</div>
+			<label class="slider">
+				Grid: {gridInput}³
+				<input
+					type="range"
+					min="8"
+					max="512"
+					step="8"
+					bind:value={gridInput}
+					on:change={applyGrid}
+				/>
+			</label>
 			{#if gridWarning}<div class="inline-warning">{gridWarning}</div>{/if}
 
 			<div class="controls">
@@ -687,16 +715,6 @@
 		flex: 1;
 		min-width: 90px;
 		accent-color: #1e40af;
-	}
-
-	.num {
-		width: 72px;
-		padding: 0.3rem 0.45rem;
-		border: 1.5px solid #d1d5db;
-		border-radius: 6px;
-		background: #fff;
-		color: #111;
-		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	}
 
 	.select {
