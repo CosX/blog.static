@@ -124,19 +124,10 @@ export function packMask(table: boolean[]): number {
 export const PRESETS: { name: string; rule: string; density: number }[] = [
 	{ name: "Conway 3D — Bays 5766 (B6/S5-7)", rule: 'B6/S5-7/2/M', density: 0.38 },
 	{ name: 'Bays 4555 (B5/S4-5)', rule: 'B5/S4-5/2/M', density: 0.2 },
-	{ name: 'B2/S — explosive (no survival)', rule: 'B2/S/2/M', density: 0.03 },
-	{ name: 'Anneal (B4678/S35678)', rule: 'B4,6-8/S3,5-8/2/M', density: 0.5 },
 	{ name: 'Pulse Waves (Generations)', rule: 'B1-3/S3/10/M', density: 0.04 },
 	{ name: 'Diamond Growth (vN, 7 states)', rule: 'B1-3/S5-6/7/N', density: 0.05 },
-	{ name: 'Crystal Growth (vN)', rule: 'B1,3/S0-6/2/N', density: 0.04 },
-	{ name: 'Slow Decay (5 states)', rule: 'B13-26/S1,4,8,11/5/M', density: 0.5 },
-	{ name: 'Builder', rule: 'B1/S5-7/2/M', density: 0.05 },
 	{ name: 'Amoeba (5 states)', rule: 'B5-7,12-13,15/S9-26/5/M', density: 0.09 },
 	{ name: 'Clouds 1 (445 M)', rule: 'B4/S4/5/M', density: 0.3 },
-	{ name: '678/678 (Stable)', rule: 'B6-8/S6-8/2/M', density: 0.45 },
-	{ name: 'Amoeba (5-7/6 M)', rule: 'B5-7/S6/2/M', density: 0.09 },
-	{ name: 'Decay (5-6/5-6/3 N)', rule: 'B6-8/S5-6/3/N', density: 0.3 },
-	{ name: 'Crystal (1-3/1 N)', rule: 'B1-3/S1/2/N', density: 0.05 },
 	{ name: 'Pyroclastic', rule: 'B4-7/S6-8/10/M', density: 0.35 },
 	{ name: 'Pyroclastic — Billows (8 states)', rule: 'B5-8/S5-9/8/M', density: 0.4 },
 	{ name: 'Pyroclastic — Ash (12 states)', rule: 'B4-6/S5-7/12/M', density: 0.35 },
@@ -144,6 +135,17 @@ export const PRESETS: { name: string; rule: string; density: number }[] = [
 	{ name: 'Pyroclastic — Smoke (15 states)', rule: 'B5-7/S7-9/15/M', density: 0.4 }
 ];
 
+// Grid shapes confine the live cells to a sub-volume of the N³ box (cells
+// outside are always dead). `value` must match the uDomain branches in engine.ts.
+export const GRID_SHAPES: { value: number; name: string }[] = [
+	{ value: 0, name: 'Cube (full)' },
+	{ value: 1, name: 'Sphere' },
+	{ value: 2, name: 'Cylinder' },
+	{ value: 3, name: 'Octahedron' },
+	{ value: 4, name: 'Torus' },
+	{ value: 5, name: 'Pyramid' }
+];
+
 // Open on the 3D analogue of Conway's Life, at its sensible seed density.
-export const DEFAULT_RULE = 'B6/S5-7/2/M';
-export const DEFAULT_DENSITY = 0.38;
+export const DEFAULT_RULE = 'B4-6/S5-7/12/M';
+export const DEFAULT_DENSITY = 0.35;

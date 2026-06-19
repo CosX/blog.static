@@ -2,7 +2,7 @@
 	import SEO from '$lib/SEO.svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import { Engine } from './engine';
-	import { parseRule, PRESETS, DEFAULT_RULE, DEFAULT_DENSITY } from './rules';
+	import { parseRule, PRESETS, GRID_SHAPES, DEFAULT_RULE, DEFAULT_DENSITY } from './rules';
 
 	let canvas: HTMLCanvasElement;
 	let engine: Engine | null = null;
@@ -25,6 +25,7 @@
 	let gridInput = 64;
 	let gridWarning = '';
 	let density = DEFAULT_DENSITY;
+	let gridShape = 0;
 	let speed = 12; // generations per second
 	let aliveColor = '#40f2ff';
 	let dyingColor = '#f2267f';
@@ -35,7 +36,7 @@
 	// camera
 	let autoRotate = false;
 	let rotateSpeed = 1.0;
-	let isometric = false;
+	let isometric = true;
 
 	// color cycling (alive + trail hues drift over time)
 	let colorCycle = false;
@@ -58,6 +59,7 @@
 
 	// auto-reseed when the sim goes stale (dead / stuck)
 	let autoReseed = true;
+	let randomize = false; // on stale: jump to a random preset + grid shape instead of reseeding
 	const SAMPLE_INTERVAL = 1200; // ms between staleness checks
 	const STALE_SAMPLES = 3; // consecutive unchanged samples => stale (~3.6s)
 	const AUTO_MAX_N = 128; // skip readback above this grid size (too heavy)
@@ -94,6 +96,7 @@
 				}
 				ready = true;
 				engine.setAutoRotate(autoRotate, rotateSpeed);
+				engine.setProjection(isometric);
 				resizeObserver = new ResizeObserver(() => engine?.resize());
 				resizeObserver.observe(canvas);
 				frameId = requestAnimationFrame(loop);
@@ -169,7 +172,10 @@
 						staleSame = 0;
 						staleSig = sig;
 					}
-					if (stale) reseed();
+					if (stale) {
+							if (randomize) randomScene();
+							else reseed();
+						}
 				})
 				.finally(() => (sampling = false));
 		}
@@ -211,6 +217,23 @@
 		resetStaleTracking();
 		await engine?.seed(density);
 		stepCount = engine?.step ?? 0;
+	}
+
+	async function applyGridShape() {
+		engine?.setDomain(gridShape);
+		await reseed(); // refill the new shape
+	}
+
+	// Jump to a random preset rule + random grid shape, then reseed. Used by the
+	// randomizer mode (fires on stale) and the 🔀 button.
+	async function randomScene() {
+		const preset = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+		ruleInput = preset.rule;
+		applyRule();
+		density = preset.density;
+		gridShape = GRID_SHAPES[Math.floor(Math.random() * GRID_SHAPES.length)].value;
+		engine?.setDomain(gridShape);
+		await reseed();
 	}
 
 	async function clearGrid() {
@@ -338,8 +361,18 @@
 				</button>
 				<button class="btn" on:click={singleStep}>⏭ Step</button>
 				<button class="btn" on:click={reseed}>🎲 Reseed</button>
+				<button class="btn" on:click={randomScene} title="Random preset + shape now">🔀 Random</button>
 				<button class="btn btn-danger" on:click={clearGrid}>Clear</button>
 			</div>
+
+			<label class="slider" title="Confine the live cells to a sub-volume of the grid">
+				Grid shape
+				<select class="select" bind:value={gridShape} on:change={applyGridShape}>
+					{#each GRID_SHAPES as s (s.value)}
+						<option value={s.value}>{s.name}</option>
+					{/each}
+				</select>
+			</label>
 
 			<div class="controls">
 				<label class="check" title="Slowly orbit the camera on its own">
@@ -373,6 +406,17 @@
 						Every ~1s the current generation is read back and checked. If it's empty or hasn't
 						changed for a few samples (dead or stuck — moving patterns still count as alive), it
 						reseeds at the current density. Off for grids above {AUTO_MAX_N}³ (readback too heavy).
+					</span>
+				</span>
+			</label>
+
+			<label class="check" title="On stale, jump to a random preset rule and grid shape instead of reseeding the same one">
+				<input type="checkbox" bind:checked={randomize} disabled={!autoReseed} />
+				Randomizer mode
+				<span class="info">
+					<span class="tip">
+						When the sim goes stale (and Auto-reseed is on), pick a random preset rule and a random
+						grid shape, then reseed — an endless self-driving tour. Use 🔀 to jump now.
 					</span>
 				</span>
 			</label>

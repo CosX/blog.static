@@ -76,6 +76,7 @@ export class Engine {
 	private uUseVN = uniform(0, 'int');
 	private uSeed = uniform(1, 'uint');
 	private uDensity = uniform(0.18, 'float');
+	private uDomain = uniform(0, 'int'); // grid shape: 0 cube, 1 sphere, 2 cylinder, 3 octahedron, 4 torus, 5 pyramid
 	private uAliveColor = uniform(new THREE.Color('#40f2ff'));
 	private uDyingColor = uniform(new THREE.Color('#f2267f'));
 
@@ -88,6 +89,7 @@ export class Engine {
 
 	gridN: number;
 	private density: number;
+	private domainShape = 0; // grid shape (live region); persists across resize/reseed
 	step = 0; // generation counter
 
 	constructor(canvas: HTMLCanvasElement, opts: EngineOptions) {
@@ -181,6 +183,60 @@ export class Engine {
 		this.step = 0;
 	}
 
+	// Emit a `1/0` int node: is cell (x,y,z) inside the active grid shape?
+	// Outside cells are forced dead in the step kernel and never seeded, so the
+	// simulation is confined to the chosen volume. Shapes are inscribed in N³.
+	private insideDomain(
+		x: ReturnType<typeof int>,
+		y: ReturnType<typeof int>,
+		z: ReturnType<typeof int>
+	) {
+		const N = this.uGridN;
+		const c = float(N).sub(1.0).mul(0.5).toVar(); // centre / max radius
+		const dx = float(x).sub(c).toVar();
+		const dy = float(y).sub(c).toVar();
+		const dz = float(z).sub(c).toVar();
+		const fN = float(N).toVar();
+
+		const inside = int(1).toVar(); // shape 0 (cube): whole grid
+		If(this.uDomain.equal(int(1)), () => {
+			// sphere
+			inside.assign(
+				select(dx.mul(dx).add(dy.mul(dy)).add(dz.mul(dz)).lessThanEqual(c.mul(c)), int(1), int(0))
+			);
+		})
+			.ElseIf(this.uDomain.equal(int(2)), () => {
+				// cylinder (axis = Y)
+				inside.assign(select(dx.mul(dx).add(dz.mul(dz)).lessThanEqual(c.mul(c)), int(1), int(0)));
+			})
+			.ElseIf(this.uDomain.equal(int(3)), () => {
+				// octahedron (L1 ball)
+				inside.assign(select(dx.abs().add(dy.abs()).add(dz.abs()).lessThanEqual(c), int(1), int(0)));
+			})
+			.ElseIf(this.uDomain.equal(int(4)), () => {
+				// torus (around Y)
+				const R = fN.mul(0.3);
+				const tr = fN.mul(0.16);
+				const q = dx.mul(dx).add(dz.mul(dz)).sqrt().sub(R);
+				inside.assign(select(q.mul(q).add(dy.mul(dy)).lessThanEqual(tr.mul(tr)), int(1), int(0)));
+			})
+			.ElseIf(this.uDomain.equal(int(5)), () => {
+				// square pyramid (apex toward +Y), full base at the bottom
+				const frac = float(y).div(float(N).sub(1.0));
+				const halfW = c.mul(float(1.0).sub(frac));
+				inside.assign(
+					select(dx.abs().lessThanEqual(halfW).and(dz.abs().lessThanEqual(halfW)), int(1), int(0))
+				);
+			});
+		return inside;
+	}
+
+	/** Switch the live grid shape (cheap uniform update; reseed to refill it). */
+	setDomain(shape: number): void {
+		this.domainShape = shape;
+		this.uDomain.value = shape;
+	}
+
 	private buildKernels(count: number): void {
 		const cells = this.cells!;
 		const N = this.uGridN;
@@ -236,11 +292,20 @@ export class Engine {
 					next.assign(select(adv.greaterThanEqual(uint(this.uStates)), uint(0), adv));
 				});
 
-			cells.element(uint(instanceIndex).add(this.uWrite)).assign(next);
+			// confine to the grid shape: cells outside the domain are always dead
+			const masked = select(this.insideDomain(x, y, z).equal(int(1)), next, uint(0));
+			cells.element(uint(instanceIndex).add(this.uWrite)).assign(masked);
 		})().compute(count);
 
 		// --- seed kernel (wang-hash RNG, writes to the current read half) -
+		// Random fill confined to the active grid shape: a cell is born only if
+		// the RNG passes the density test AND it lies inside the domain.
 		this.seedKernel = Fn(() => {
+			const i = int(instanceIndex);
+			const x = i.mod(N).toVar();
+			const y = i.div(N).mod(N).toVar();
+			const z = i.div(N2).toVar();
+
 			const h = uint(instanceIndex).add(this.uSeed).toVar();
 			h.assign(h.bitXor(uint(61)).bitXor(h.shiftRight(uint(16))));
 			h.assign(h.add(h.shiftLeft(uint(3))));
@@ -248,8 +313,9 @@ export class Engine {
 			h.assign(h.mul(uint(0x27d4eb2d)));
 			h.assign(h.bitXor(h.shiftRight(uint(15))));
 			const r = float(h).div(float(4294967295.0));
-			const alive = select(r.lessThan(this.uDensity), uint(1), uint(0));
-			cells.element(uint(instanceIndex).add(this.uRead)).assign(alive);
+
+			const born = r.lessThan(this.uDensity).and(this.insideDomain(x, y, z).equal(int(1)));
+			cells.element(uint(instanceIndex).add(this.uRead)).assign(select(born, uint(1), uint(0)));
 		})().compute(count);
 
 		// --- clear kernel (zero both halves) -----------------------------
@@ -373,7 +439,7 @@ export class Engine {
 		this.step++;
 	}
 
-	/** Randomly seed the current generation at the given alive density. */
+	/** Randomly seed the current generation at the given density (within the grid shape). */
 	async seed(density: number): Promise<void> {
 		if (!this.seedKernel) return;
 		this.density = density;
