@@ -7,9 +7,70 @@
 		<link rel="icon" type="image/png" sizes="16x16" href="%sveltekit.assets%/favicon-16x16.png">
 		<link rel="manifest" href="%sveltekit.assets%/site.webmanifest">
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script>
+			// Runs before first paint: applies the stored theme without a flash and
+			// marks the document as scripted so the theme toggle can be revealed.
+			(function () {
+				var root = document.documentElement;
+				root.classList.add('js');
+				try {
+					var stored = localStorage.getItem('theme');
+					if (stored === 'dark' || stored === 'light') {
+						root.setAttribute('data-theme', stored);
+					}
+				} catch (e) {}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		%sveltekit.body%
+		<script>
+			// No hydration on this site (csr = false), so the toggle is wired by
+			// delegation against the server-rendered markup.
+			(function () {
+				var root = document.documentElement;
+
+				function resolved() {
+					var explicit = root.getAttribute('data-theme');
+					if (explicit === 'dark' || explicit === 'light') return explicit;
+					return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				}
+
+				// Screen readers get the new state; the visible label is CSS-driven.
+				function sync(announce) {
+					var theme = resolved();
+					var buttons = document.querySelectorAll('[data-theme-toggle]');
+					for (var i = 0; i < buttons.length; i++) {
+						buttons[i].setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+					}
+					var status = document.getElementById('theme-status');
+					if (status && announce) {
+						status.textContent = theme === 'dark' ? 'Dark theme enabled' : 'Light theme enabled';
+					}
+				}
+
+				document.addEventListener('click', function (event) {
+					var button = event.target.closest('[data-theme-toggle]');
+					if (!button) return;
+					var next = resolved() === 'dark' ? 'light' : 'dark';
+					root.setAttribute('data-theme', next);
+					try {
+						localStorage.setItem('theme', next);
+					} catch (e) {}
+					sync(true);
+				});
+
+				// Follow the OS while the user has not made an explicit choice.
+				var query = window.matchMedia('(prefers-color-scheme: dark)');
+				var onChange = function () {
+					if (!root.getAttribute('data-theme')) sync(false);
+				};
+				if (query.addEventListener) query.addEventListener('change', onChange);
+				else if (query.addListener) query.addListener(onChange);
+
+				sync(false);
+			})();
+		</script>
 	</body>
 </html>

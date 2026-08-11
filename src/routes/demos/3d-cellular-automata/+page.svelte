@@ -556,11 +556,16 @@
 		margin: 0;
 		background: #0b0f16;
 	}
-	:global(main.container) {
+	:global(div.container) {
 		max-width: none;
 		width: 100%;
 		padding: 0;
 		margin: 0;
+	}
+	/* This demo fills the viewport with a fixed stage and ships its own dark UI,
+	   so the site header would sit behind it as an invisible focus target. */
+	:global(.site-header) {
+		display: none;
 	}
 
 	/* Fullscreen canvas, escaping the layout container. */
@@ -628,6 +633,9 @@
 		margin: 0;
 		font-size: 1.15rem;
 		line-height: 1.15;
+		/* Explicit: the panel is always light, so it must not inherit the blog's
+		   themed body colour. */
+		color: #111;
 	}
 	.titles .sub {
 		font-size: 0.72rem;

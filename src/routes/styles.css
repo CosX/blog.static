@@ -1,5 +1,55 @@
 @import "tailwindcss";
 
+/* ---------- theme tokens ---------- */
+
+:root {
+    --bg: #fdfdfb;
+    --bg-soft: #f1f3ef;
+    --fg: #2c332c;
+    --fg-muted: #5f6b60;
+    --accent: #1f7a4d;
+    --accent-hover: #14603a;
+    --border: #dfe4dd;
+    --code-bg: #f1f3ef;
+    --code-fg: #2c332c;
+    --tag-bg: #e2efe4;
+    --tag-fg: #1f5c3d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    --bg: #0b0f0c;
+    --bg-soft: #121a14;
+    --fg: #b6f2a8;
+    --fg-muted: #6f9c68;
+    --accent: #7cf77c;
+    --accent-hover: #b8ffb8;
+    --border: #1d2b1f;
+    --code-bg: #101710;
+    --code-fg: #b6f2a8;
+    --tag-bg: #16241a;
+    --tag-fg: #8de08d;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #0b0f0c;
+        --bg-soft: #121a14;
+        --fg: #b6f2a8;
+        --fg-muted: #6f9c68;
+        --accent: #7cf77c;
+        --accent-hover: #b8ffb8;
+        --border: #1d2b1f;
+        --code-bg: #101710;
+        --code-fg: #b6f2a8;
+        --tag-bg: #16241a;
+        --tag-fg: #8de08d;
+        color-scheme: dark;
+    }
+}
+
 @layer base {
     .post-body p {
         margin: 0.75rem 0;
@@ -9,16 +59,18 @@
         padding: 0.5rem 0;
     }
     a {
-        color: #1e40af;
+        color: var(--accent);
         text-decoration: none;
     }
     a:hover {
+        color: var(--accent-hover);
         text-decoration: underline;
     }
     .post-body pre {
-        background-color: #f3f4f6;
+        background-color: var(--code-bg);
+        border: 1px solid var(--border);
         border-radius: 0.25rem;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-family: var(--mono);
         font-size: 1rem;
         padding: 0.5rem;
         overflow-x: auto;
@@ -30,9 +82,10 @@
     }
     .post-body code {
         word-break: break-word;
-        background-color: #f3f4f6;
+        background-color: var(--code-bg);
+        color: var(--code-fg);
         border-radius: 0.25rem;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-family: var(--mono);
     }
 
     ul {
@@ -73,31 +126,338 @@
 }
 
 body {
-    font: 400 20px/1.6 Georgia,Cambria,"Times New Roman",Times,serif;
-    background: #fff;
-    color: #333;
+    font: 400 20px/1.6 Georgia, Cambria, "Times New Roman", Times, serif;
+    background: var(--bg);
+    color: var(--fg);
 }
+
+/* ---------- accessibility ---------- */
+
+/* Visible on every interactive element, in both themes. */
+:where(a, button, [tabindex]):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+}
+
+/* Fallback for browsers without :focus-visible. */
+:where(a, button, [tabindex]):focus:not(:focus-visible) {
+    outline: none;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.skip-link {
+    position: absolute;
+    left: 0.5rem;
+    top: -100%;
+    z-index: 100;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    background: var(--bg);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 0.25rem;
+    padding: 0.6rem 1rem;
+}
+
+.skip-link:focus {
+    top: 0.5rem;
+}
+
+/* Links inside prose get an underline so colour is not the only cue. */
+.post-body a,
+p a {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+/* Honour Windows high-contrast / forced-colors mode. */
+@media (forced-colors: active) {
+    .tag,
+    .back-link,
+    .theme-toggle {
+        border: 1px solid ButtonBorder;
+    }
+    :where(a, button):focus-visible {
+        outline: 3px solid Highlight;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ---------- shared bits ---------- */
+
+.mono {
+    font-family: var(--mono);
+}
+
+.muted {
+    color: var(--fg-muted);
+}
+
+.tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    padding: 0;
+    margin-bottom: 0.5rem;
+}
+
+.tag {
+    font-family: var(--mono);
+    background: var(--tag-bg);
+    color: var(--tag-fg);
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.45rem;
+}
+
+.section-label {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+}
+
+.rule {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    gap: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+    padding: 0.35rem 0.7rem 0.35rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    background: var(--bg-soft);
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+    text-decoration: none;
+}
+
+/* Toggle only works with JS, so it stays hidden until the head script marks
+   the document as scripted. Keyboard users never tab to a dead control. */
+.theme-toggle {
+    display: none;
+}
+
+:root.js .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--fg-muted);
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* Non-colour state cue that mirrors aria-pressed. */
+.toggle-box::before {
+    content: "[ ]";
+}
+
+:root[data-theme="dark"] .toggle-box::before {
+    content: "[x]";
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .toggle-box::before {
+        content: "[x]";
+    }
+}
+
+.theme-toggle .toggle-box {
+    margin-left: 0.15rem;
+}
+
+.avatar {
+    border: 1px solid var(--border);
+}
+
+/* ---------- prism token colors (theme-aware) ---------- */
 
 .post-body code[class*=language-],
 .post-body pre[class*=language-] {
     font-size: 1rem;
+    color: var(--code-fg);
+    background: var(--code-bg);
+    text-shadow: none;
 }
 
- /* accessibility fixes for prismjs */
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+    color: var(--fg-muted) !important;
+}
 
- .token.comment {
-    color: #adb8c2 !important;
-  }
+.token.punctuation {
+    color: var(--fg-muted) !important;
+}
 
-  .token.important {
-    color: #f3a344 !important;
-  }
+.token.important {
+    color: #9a5b00 !important;
+}
 
-  .token.tag,
-  .token.property,
-  .token.constant {
-    color: #fc92b6 !important;
-  }
+.token.tag,
+.token.property,
+.token.constant,
+.token.symbol,
+.token.deleted {
+    color: #a8265a !important;
+}
+
+.token.boolean,
+.token.number {
+    color: #8a5220 !important;
+}
+
+.token.selector,
+.token.attr-name,
+.token.string,
+.token.char,
+.token.builtin,
+.token.inserted {
+    color: #1a6b43 !important;
+}
+
+.token.operator,
+.token.entity,
+.token.url {
+    color: #2f5f7d !important;
+}
+
+.token.atrule,
+.token.attr-value,
+.token.keyword {
+    color: #7a3fae !important;
+}
+
+.token.function,
+.token.class-name {
+    color: #20599c !important;
+}
+
+:root[data-theme="dark"] .token.important {
+    color: #ffb454 !important;
+}
+:root[data-theme="dark"] .token.tag,
+:root[data-theme="dark"] .token.property,
+:root[data-theme="dark"] .token.constant,
+:root[data-theme="dark"] .token.symbol,
+:root[data-theme="dark"] .token.deleted {
+    color: #ff9ec4 !important;
+}
+:root[data-theme="dark"] .token.boolean,
+:root[data-theme="dark"] .token.number {
+    color: #ffd479 !important;
+}
+:root[data-theme="dark"] .token.selector,
+:root[data-theme="dark"] .token.attr-name,
+:root[data-theme="dark"] .token.string,
+:root[data-theme="dark"] .token.char,
+:root[data-theme="dark"] .token.builtin,
+:root[data-theme="dark"] .token.inserted {
+    color: #7cf77c !important;
+}
+:root[data-theme="dark"] .token.operator,
+:root[data-theme="dark"] .token.entity,
+:root[data-theme="dark"] .token.url {
+    color: #8fe3d0 !important;
+}
+:root[data-theme="dark"] .token.atrule,
+:root[data-theme="dark"] .token.attr-value,
+:root[data-theme="dark"] .token.keyword {
+    color: #c8a4ff !important;
+}
+:root[data-theme="dark"] .token.function,
+:root[data-theme="dark"] .token.class-name {
+    color: #8fd3ff !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .token.important {
+        color: #ffb454 !important;
+    }
+    :root:not([data-theme="light"]) .token.tag,
+    :root:not([data-theme="light"]) .token.property,
+    :root:not([data-theme="light"]) .token.constant,
+    :root:not([data-theme="light"]) .token.symbol,
+    :root:not([data-theme="light"]) .token.deleted {
+        color: #ff9ec4 !important;
+    }
+    :root:not([data-theme="light"]) .token.boolean,
+    :root:not([data-theme="light"]) .token.number {
+        color: #ffd479 !important;
+    }
+    :root:not([data-theme="light"]) .token.selector,
+    :root:not([data-theme="light"]) .token.attr-name,
+    :root:not([data-theme="light"]) .token.string,
+    :root:not([data-theme="light"]) .token.char,
+    :root:not([data-theme="light"]) .token.builtin,
+    :root:not([data-theme="light"]) .token.inserted {
+        color: #7cf77c !important;
+    }
+    :root:not([data-theme="light"]) .token.operator,
+    :root:not([data-theme="light"]) .token.entity,
+    :root:not([data-theme="light"]) .token.url {
+        color: #8fe3d0 !important;
+    }
+    :root:not([data-theme="light"]) .token.atrule,
+    :root:not([data-theme="light"]) .token.attr-value,
+    :root:not([data-theme="light"]) .token.keyword {
+        color: #c8a4ff !important;
+    }
+    :root:not([data-theme="light"]) .token.function,
+    :root:not([data-theme="light"]) .token.class-name {
+        color: #8fd3ff !important;
+    }
+}
 
 @media screen and (max-width: 768px) {
 	h1 {

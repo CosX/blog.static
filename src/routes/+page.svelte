@@ -15,32 +15,35 @@
 	type="website"
 />
 <div>
-	<img class="w-40 h-40 rounded-full mb-4" src="/images/karl-solgard-modified.png" alt="Avatar of Author" height="40" width="40">
+	<!-- Decorative: the name is in the adjacent heading. -->
+	<img class="avatar w-40 h-40 rounded-full mb-4" src="/images/karl-solgard-modified.png" alt="" height="160" width="160">
 </div>
 <h1>Karl Solgård</h1>
 <p class="mb-4">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>. Email me: <a href="mailto:karl@solgard.solutions">karl@solgard.solutions</a></p>
-<section>
-	<p>Posts:</p>
+<hr class="rule" />
+
+<nav aria-labelledby="posts-heading">
+	<h2 id="posts-heading" class="section-label">Posts</h2>
 	<ul>
 		{#each posts as post}
 		<li>
-			<a class="nav-link" href="posts/{post.slug}">{post.title}</a>
+			<a href="posts/{post.slug}">{post.title}</a>
 		</li>
 		{/each}
 	</ul>
-</section>
+</nav>
 
-<section>
-	<p>Demos:</p>
+<nav class="mt-8" aria-labelledby="demos-heading">
+	<h2 id="demos-heading" class="section-label">Demos</h2>
 	<ul>
 		<li>
-			<a class="nav-link" href="/demos/sand-game">Cellular automata: Sand simulation</a>
+			<a href="/demos/sand-game">Cellular automata: Sand simulation</a>
 		</li>
 		<li>
-			<a class="nav-link" href="/demos/minesweeper">Minesweeper made with svelte</a>
+			<a href="/demos/minesweeper">Minesweeper made with svelte</a>
 		</li>
 		<li>
-			<a class="nav-link" href="/demos/3d-cellular-automata">3D cellular automata (WebGPU)</a>
+			<a href="/demos/3d-cellular-automata">3D cellular automata (WebGPU)</a>
 		</li>
 	</ul>
-</section>
+</nav>
