@@ -6,7 +6,7 @@
 	aria-pressed starts at "false" and is corrected by that script on load.
 -->
 <button
-	class="theme-toggle"
+	class="chip theme-toggle"
 	data-theme-toggle
 	type="button"
 	aria-pressed="false"

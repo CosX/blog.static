@@ -25,6 +25,7 @@
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		%sveltekit.body%
+		<script defer src="%sveltekit.assets%/life.js"></script>
 		<script>
 			// No hydration on this site (csr = false), so the toggle is wired by
 			// delegation against the server-rendered markup.
@@ -44,7 +45,7 @@
 					for (var i = 0; i < buttons.length; i++) {
 						buttons[i].setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
 					}
-					var status = document.getElementById('theme-status');
+					var status = document.getElementById('sr-status');
 					if (status && announce) {
 						status.textContent = theme === 'dark' ? 'Dark theme enabled' : 'Light theme enabled';
 					}

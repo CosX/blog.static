@@ -10,10 +10,13 @@
     --accent: #1f7a4d;
     --accent-hover: #14603a;
     --border: #dfe4dd;
-    --code-bg: #f1f3ef;
+    --code-bg: rgba(241, 243, 239, 0.6);
+    --inline-code-bg: #eceee9;
     --code-fg: #2c332c;
+    --code-blur: 10px;
     --tag-bg: #e2efe4;
     --tag-fg: #1f5c3d;
+    --life-alpha: 0.1;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     color-scheme: light;
 }
@@ -26,10 +29,12 @@
     --accent: #7cf77c;
     --accent-hover: #b8ffb8;
     --border: #1d2b1f;
-    --code-bg: #101710;
+    --code-bg: rgba(16, 23, 16, 0.55);
+    --inline-code-bg: #16211a;
     --code-fg: #b6f2a8;
     --tag-bg: #16241a;
     --tag-fg: #8de08d;
+    --life-alpha: 0.13;
     color-scheme: dark;
 }
 
@@ -42,10 +47,12 @@
         --accent: #7cf77c;
         --accent-hover: #b8ffb8;
         --border: #1d2b1f;
-        --code-bg: #101710;
+        --code-bg: rgba(16, 23, 16, 0.55);
+        --inline-code-bg: #16211a;
         --code-fg: #b6f2a8;
         --tag-bg: #16241a;
         --tag-fg: #8de08d;
+        --life-alpha: 0.13;
         color-scheme: dark;
     }
 }
@@ -68,6 +75,8 @@
     }
     .post-body pre {
         background-color: var(--code-bg);
+        -webkit-backdrop-filter: blur(var(--code-blur));
+        backdrop-filter: blur(var(--code-blur));
         border: 1px solid var(--border);
         border-radius: 0.25rem;
         font-family: var(--mono);
@@ -80,12 +89,29 @@
             padding: 1rem;
         }
     }
+    /* Inline code gets a flat chip, never the blur: backdrop-filter on an inline
+       box smears the whole line-height rectangle, and each fragment of a
+       wrapped run blurs separately. box-decoration-break keeps the padding and
+       corners on every fragment instead of only the first and last. */
     .post-body code {
         word-break: break-word;
-        background-color: var(--code-bg);
+        background-color: var(--inline-code-bg);
         color: var(--code-fg);
         border-radius: 0.25rem;
+        padding: 0.08em 0.32em;
+        font-size: 0.9em;
         font-family: var(--mono);
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+
+    /* The <pre> already provides the glass panel; a nested <code> must not add
+       a second chip on top of it. */
+    .post-body pre code,
+    .post-body pre code[class*="language-"] {
+        background: none;
+        padding: 0;
+        font-size: 1rem;
     }
 
     ul {
@@ -186,11 +212,37 @@ p a {
 @media (forced-colors: active) {
     .tag,
     .back-link,
-    .theme-toggle {
+    .chip {
         border: 1px solid ButtonBorder;
+    }
+    /* Decorative and unreadable against system colours. */
+    .life-canvas,
+    .life-label {
+        display: none;
     }
     :where(a, button):focus-visible {
         outline: 3px solid Highlight;
+    }
+}
+
+/* Some people find translucency hard to read; give them solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --code-bg: #f1f3ef;
+    }
+    :root[data-theme="dark"] {
+        --code-bg: #101710;
+    }
+    .post-body pre,
+    .post-body pre[class*=language-] {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --code-bg: #101710;
     }
 }
 
@@ -268,13 +320,13 @@ p a {
     text-decoration: none;
 }
 
-/* Toggle only works with JS, so it stays hidden until the head script marks
+/* Toggles only work with JS, so they stay hidden until the head script marks
    the document as scripted. Keyboard users never tab to a dead control. */
-.theme-toggle {
+.chip {
     display: none;
 }
 
-:root.js .theme-toggle {
+:root.js .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -290,10 +342,47 @@ p a {
     line-height: 1.4;
 }
 
-.theme-toggle:hover,
-.theme-toggle:focus-visible {
+.chip:hover,
+.chip:focus-visible {
     color: var(--accent);
     border-color: var(--accent);
+}
+
+/* A child always paints above its parent's background, so z-index 0 here (not
+   -1) keeps the field visible without depending on the body background
+   propagating to the viewport. Content is lifted above it instead.
+   Explicit sizing because inset alone does not stretch a replaced element. */
+.life-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.container {
+    position: relative;
+    z-index: 1;
+}
+
+/* Names the running rule, in the spirit of the 3D demo's readout. Opaque
+   background so its contrast holds over the cells behind it. */
+.life-label {
+    position: fixed;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--fg-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    pointer-events: none;
 }
 
 /* Non-colour state cue that mirrors aria-pressed. */
@@ -301,18 +390,51 @@ p a {
     content: "[ ]";
 }
 
-:root[data-theme="dark"] .toggle-box::before {
+:root[data-theme="dark"] .theme-toggle .toggle-box::before {
     content: "[x]";
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .toggle-box::before {
+    :root:not([data-theme="light"]) .theme-toggle .toggle-box::before {
         content: "[x]";
     }
 }
 
-.theme-toggle .toggle-box {
+:root.life-on .life-toggle .toggle-box::before {
+    content: "[x]";
+}
+
+.chip .toggle-box {
     margin-left: 0.15rem;
+}
+
+/* The Life field has no visible effect on the demo routes, so its button is
+   hidden there rather than left as a control that does nothing. */
+:root.life-unavailable .life-toggle {
+    display: none;
+}
+
+/* Phone screens: the two chips plus the back link ate most of the width at the
+   desktop size. Still above the 24px minimum target size. */
+@media (max-width: 640px) {
+    :root.js .chip {
+        font-size: 0.7rem;
+        gap: 0.3rem;
+        min-height: 1.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .back-link {
+        font-size: 0.75rem;
+        min-height: 1.75rem;
+        padding: 0.25rem 0.5rem 0.25rem 0.4rem;
+    }
+
+    .life-label {
+        font-size: 0.65rem;
+        right: 0.5rem;
+        bottom: 0.5rem;
+    }
 }
 
 .avatar {
@@ -321,11 +443,19 @@ p a {
 
 /* ---------- prism token colors (theme-aware) ---------- */
 
-.post-body code[class*=language-],
+/* Overrides the CDN Prism theme, which ships its own opaque background. */
 .post-body pre[class*=language-] {
     font-size: 1rem;
     color: var(--code-fg);
     background: var(--code-bg);
+    -webkit-backdrop-filter: blur(var(--code-blur));
+    backdrop-filter: blur(var(--code-blur));
+    text-shadow: none;
+}
+
+.post-body code[class*=language-] {
+    font-size: 1rem;
+    color: var(--code-fg);
     text-shadow: none;
 }
 
@@ -480,4 +610,25 @@ p a {
 	body {
 		font: 400 16px/1.6 Georgia,Cambria,"Times New Roman",Times,serif;
 	}
+
+    /* Code blocks kept a fixed 1rem while the body dropped to 16px, so monospace
+       ended up looking larger than the prose and forced more horizontal
+       scrolling than necessary. These override the @layer base rules and the
+       Prism CDN theme, both of which set 1rem. */
+    .post-body pre,
+    .post-body pre code,
+    .post-body pre[class*=language-],
+    .post-body code[class*=language-] {
+        font-size: 0.85rem;
+    }
+
+    /* Full-bleed images. The container's only horizontal padding is px-4, so
+       widening by exactly that on each side reaches the viewport edge without
+       relying on 100vw, which would overshoot by the scrollbar width. */
+    .post-body img {
+        width: calc(100% + 2rem);
+        max-width: none;
+        height: auto;
+        margin-left: -1rem;
+    }
 }

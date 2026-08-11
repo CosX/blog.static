@@ -21,10 +21,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet" />
 </svelte:head>
 
-<nav class="mb-6" aria-label="Breadcrumb">
-    <a class="back-link" href="/"><span aria-hidden="true">&larr;</span> All posts</a>
-</nav>
-
 <article>
     {#if tags.length}
         <ul class="tag-list">
