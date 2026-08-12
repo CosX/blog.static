@@ -9,10 +9,10 @@
  * server-rendered markup and finds its button via [data-life-toggle].
  */
 (function () {
-	var CELL = 22; // px per cell at CSS scale
-	var GAP = 3; // px between cells, so they read as a grid
-	var STEP_MS = 260; // generation interval
-	var FADE_TAU = 260; // ms for a cell to ease most of the way in or out
+	var CELL = 9; // px per cell at CSS scale
+	var GAP = 2; // px between cells, so they read as a grid
+	var STEP_MS = 160; // generation interval
+	var FADE_TAU = 150; // ms for a cell to ease most of the way in or out
 	var MIN_VISIBLE = 0.004; // skip drawing cells fainter than this
 	var STALL_GENS = 12; // quiet generations tolerated before resowing
 
@@ -23,10 +23,11 @@
 	// Every entry here was simulated headlessly at a typical viewport size and
 	// kept only if it holds a low steady-state density without dying out or
 	// washing the screen, and without the high churn that reads as flicker.
-	// Maze, Mazectric, Assimilation (50-76% coverage), Coral (dies out), Seeds
-	// and Replicator (flicker) were rejected on those grounds, and Long Life for
-	// swinging between 2% and 35% on small changes in seed density, and Walled
-	// Cities for washing out on phone-sized grids.
+	// Rejected on those grounds: Maze, Mazectric, Assimilation, Vote, Majority,
+	// Bugs and Coagulations (47-91% coverage), Seeds and Replicator (flicker),
+	// Long Life (swings between 2% and 35% on small density changes), and Coral
+	// and Diamoeba, which clump nicely but settle to ~1% churn and look frozen,
+	// and Holstein, stuck near 2% coverage at every density and grid size.
 	var PRESETS = [
 		{ name: 'Conway', rule: 'B3/S23', density: 0.16, seeding: 'any' },
 		{ name: 'HighLife', rule: 'B36/S23', density: 0.16, seeding: 'any' },
@@ -35,10 +36,14 @@
 		{ name: '2x2', rule: 'B36/S125', density: 0.14, seeding: 'any' },
 		{ name: 'Morley', rule: 'B368/S245', density: 0.14, seeding: 'clusters' },
 		{ name: 'Amoeba', rule: 'B357/S1358', density: 0.12, seeding: 'clusters' },
+		{ name: 'Bacteria', rule: 'B34/S456', density: 0.16, seeding: 'clusters' },
+		{ name: 'Walled Cities', rule: 'B45678/S2345', density: 0.3, seeding: 'clusters' },
 		{ name: 'Day & Night', rule: 'B3678/S34678', density: 0.3, seeding: 'field' }
 	];
 
-	var SEEDINGS = ['field', 'centre', 'clusters'];
+	// Weighted: clusters comes up half the time because the clumped look is the
+	// point, with the other patterns for variety.
+	var SEEDINGS = ['clusters', 'clusters', 'centre', 'field'];
 
 	var root = document.documentElement;
 	var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -116,16 +121,46 @@
 
 		if (pattern === 'clusters') {
 			// Count and radius both scale with the grid, so a phone-sized field
-			// gets the same proportion of live cells as a desktop one.
-			var count = Math.max(2, Math.round((cols * rows) / 900));
-			var maxR = Math.max(2, Math.min(6, Math.round(Math.min(cols, rows) * 0.12)));
+			// gets the same proportion of live cells as a desktop one. Centres
+			// are pushed apart by rejection sampling so the clumps read as
+			// separate islands rather than merging into one mass.
+			// Derive the count from a target coverage rather than from area alone:
+			// a phone grid fits fewer, smaller clumps, and a fixed divisor left it
+			// seeded so thinly that sparse rules died out immediately.
+			var maxR = Math.max(3, Math.min(9, Math.round(Math.min(cols, rows) * 0.09)));
+			var avgR = Math.max(2, maxR - 1);
+			var clumpArea = Math.PI * avgR * avgR * 0.5; // 0.5 = fill probability
+			var count = Math.max(2, Math.round((0.035 * cols * rows) / clumpArea));
+			var minGap = maxR * 3.5;
+			var placed = [];
+
 			for (var c = 0; c < count; c++) {
-				var ox = Math.floor(Math.random() * cols);
-				var oy = Math.floor(Math.random() * rows);
+				var ox = 0;
+				var oy = 0;
+				// Torus-aware distance, so wrapped neighbours count as close.
+				for (var attempt = 0; attempt < 40; attempt++) {
+					ox = Math.floor(Math.random() * cols);
+					oy = Math.floor(Math.random() * rows);
+					var clear = true;
+					for (var q = 0; q < placed.length; q++) {
+						var dx = Math.abs(placed[q][0] - ox);
+						var dy = Math.abs(placed[q][1] - oy);
+						if (dx > cols / 2) dx = cols - dx;
+						if (dy > rows / 2) dy = rows - dy;
+						if (dx * dx + dy * dy < minGap * minGap) {
+							clear = false;
+							break;
+						}
+					}
+					if (clear) break;
+				}
+				placed.push([ox, oy]);
+
 				var r = Math.max(2, maxR - Math.floor(Math.random() * 3));
 				for (y = -r; y <= r; y++) {
 					for (x = -r; x <= r; x++) {
-						if (Math.random() > 0.45) continue;
+						if (x * x + y * y > r * r) continue; // round clumps, not squares
+						if (Math.random() > 0.5) continue;
 						var gx = (ox + x + cols) % cols;
 						var gy = (oy + y + rows) % rows;
 						grid[gy * cols + gx] = 1;
