@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SEO from '$lib/SEO.svelte';
 	import { onMount, onDestroy } from 'svelte';
+	import { browser } from '$app/environment';
 	import { Engine } from './engine';
 	import { parseRule, PRESETS, GRID_SHAPES, DEFAULT_RULE, DEFAULT_DENSITY } from './rules';
 
@@ -114,6 +115,8 @@
 
 	onDestroy(() => {
 		destroyed = true;
+		// onDestroy also runs during SSR, where rAF does not exist.
+		if (!browser) return;
 		cancelAnimationFrame(frameId);
 		resizeObserver?.disconnect();
 		engine?.dispose();

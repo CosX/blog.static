@@ -1,6 +1,7 @@
 <script lang="ts">
     import SEO from '$lib/SEO.svelte';
     import { onMount, onDestroy } from "svelte";
+    import { browser } from "$app/environment";
     import { Grid, SandParticle, WaterParticle, RockParticle, FireParticle, SmokeParticle, OilParticle, WoodParticle, LavaParticle, PlantParticle } from "./particle";
 
     let width = 400;
@@ -37,6 +38,8 @@
     });
 
     onDestroy(() => {
+        // onDestroy also runs during SSR, where rAF does not exist.
+        if (!browser) return;
         cancelAnimationFrame(frameId);
     });
 
