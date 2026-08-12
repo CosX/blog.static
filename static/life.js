@@ -9,8 +9,12 @@
  * server-rendered markup and finds its button via [data-life-toggle].
  */
 (function () {
-	var CELL = 9; // px per cell at CSS scale
-	var GAP = 2; // px between cells, so they read as a grid
+	var CELL = 10; // px per cell at CSS scale
+	// Glyph per live cell, indexed by how many live neighbours it had. Denser
+	// neighbourhoods get heavier characters, so clumps read as solid blocks and
+	// stragglers as faint dots.
+	var RAMP = ['.', '.', ':', '+', '*', 'o', 'O', '#', '@'];
+	var FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 	var STEP_MS = 160; // generation interval
 	var FADE_TAU = 150; // ms for a cell to ease most of the way in or out
 	var MIN_VISIBLE = 0.004; // skip drawing cells fainter than this
@@ -55,7 +59,10 @@
 	var rows = 0;
 	var cur = null;
 	var next = null;
+	var dens = null; // live-neighbour count per cell, drives the glyph ramp
 	var level = null; // eased 0..1 opacity per cell, decoupled from the grid
+	var glyphs = null; // pre-rendered ramp characters
+	var glyphKey = ''; // colour + dpr the sprites were built for
 	var birth = 0;
 	var survive = 0;
 	var preset = PRESETS[0];
@@ -178,6 +185,7 @@
 	function reset() {
 		cur = new Uint8Array(cols * rows);
 		next = new Uint8Array(cols * rows);
+		dens = new Uint8Array(cols * rows);
 		level = new Float32Array(cols * rows);
 		sow(cur, preset.density, seeding);
 		stalled = 0;
@@ -247,6 +255,7 @@
 				var alive = cur[idx];
 				var mask = alive ? survive : birth;
 				var lives = (mask >> n) & 1;
+				dens[idx] = n;
 
 				next[idx] = lives;
 				if (lives) {
@@ -289,21 +298,47 @@
 		return settled;
 	}
 
+	// Each ramp character is rasterised once into its own small canvas. Blitting
+	// those is far cheaper than calling fillText for every live cell, which at 4K
+	// runs into the thousands per frame.
+	function buildGlyphs(color, dpr) {
+		var key = color + '@' + dpr;
+		if (glyphs && glyphKey === key) return;
+		var px = Math.ceil(CELL * dpr);
+		glyphs = [];
+		for (var i = 0; i < RAMP.length; i++) {
+			var c = document.createElement('canvas');
+			c.width = px;
+			c.height = px;
+			var g = c.getContext('2d');
+			g.scale(dpr, dpr);
+			g.fillStyle = color;
+			g.font = Math.round(CELL * 1.15) + 'px ' + FONT;
+			g.textAlign = 'center';
+			g.textBaseline = 'middle';
+			g.fillText(RAMP[i], CELL / 2, CELL / 2);
+			glyphs.push(c);
+		}
+		glyphKey = key;
+	}
+
 	function draw() {
 		var styles = getComputedStyle(root);
 		var color = styles.getPropertyValue('--accent').trim() || '#1f7a4d';
 		var baseAlpha = parseFloat(styles.getPropertyValue('--life-alpha')) || 0.1;
-		var size = CELL - GAP;
+		var dpr = window.devicePixelRatio || 1;
 
+		buildGlyphs(color, dpr);
 		ctx.clearRect(0, 0, cols * CELL, rows * CELL);
-		ctx.fillStyle = color;
 
 		for (var y = 0; y < rows; y++) {
+			var py = y * CELL;
 			for (var x = 0; x < cols; x++) {
-				var value = level[y * cols + x];
+				var idx = y * cols + x;
+				var value = level[idx];
 				if (value < MIN_VISIBLE) continue;
 				ctx.globalAlpha = baseAlpha * value;
-				ctx.fillRect(x * CELL, y * CELL, size, size);
+				ctx.drawImage(glyphs[dens[idx]], x * CELL, py, CELL, CELL);
 			}
 		}
 		ctx.globalAlpha = 1;
