@@ -27,7 +27,10 @@ import {
 	float,
 	vec3,
 	mix,
-	positionLocal
+	min,
+	positionLocal,
+	normalLocal,
+	uv
 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -79,6 +82,7 @@ export class Engine {
 	private uDomain = uniform(0, 'int'); // grid shape: 0 cube, 1 sphere, 2 cylinder, 3 octahedron, 4 torus, 5 pyramid
 	private uSeedExtent = uniform(1, 'float'); // seed fill confined to a central block of this fraction of the grid side (1 = whole grid)
 	private uPointSeed = uniform(0, 'int'); // 1 = seed a single centre cell (for additive/fractal rules) instead of random fill
+	private uBorder = uniform(0.0, 'float'); // voxel edge-border width in face-UV units (0 = off)
 	private uAliveColor = uniform(new THREE.Color('#40f2ff'));
 	private uDyingColor = uniform(new THREE.Color('#f2267f'));
 
@@ -263,6 +267,11 @@ export class Engine {
 		this.uPointSeed.value = this.pointSeed;
 	}
 
+	/** Toggle the thin dark border drawn on each voxel face (cheap uniform update). */
+	setBorder(on: boolean): void {
+		this.uBorder.value = on ? 0.06 : 0.0;
+	}
+
 	private buildKernels(count: number): void {
 		const cells = this.cells!;
 		const N = this.uGridN;
@@ -391,14 +400,37 @@ export class Engine {
 
 		material.positionNode = Fn(() => {
 			const i = int(instanceIndex);
-			const x = i.mod(N);
-			const y = i.div(N).mod(N);
-			const z = i.div(N2);
+			const x = i.mod(N).toVar();
+			const y = i.div(N).mod(N).toVar();
+			const z = i.div(N2).toVar();
 			const state = cellState().toVar();
 			const alive = state.greaterThan(uint(0));
 			const half = float(N).mul(0.5);
 			const center = vec3(float(x), float(y), float(z)).sub(half).add(0.5);
-			const scale = select(alive, float(0.9), float(0.0));
+
+			// Interior-face culling: each box face has an axis-aligned normal. Look
+			// at the neighbour cell in that direction; if it's occupied the face is
+			// hidden, so collapse it to a degenerate. Unlike the sim this does NOT
+			// wrap — a face on the grid boundary has no neighbour and stays visible
+			// (wrapping here culls boundary faces against the opposite side).
+			const rx = x.add(int(normalLocal.x)).toVar();
+			const ry = y.add(int(normalLocal.y)).toVar();
+			const rz = z.add(int(normalLocal.z)).toVar();
+			const oob = rx
+				.lessThan(int(0))
+				.or(rx.greaterThanEqual(N))
+				.or(ry.lessThan(int(0)))
+				.or(ry.greaterThanEqual(N))
+				.or(rz.lessThan(int(0)))
+				.or(rz.greaterThanEqual(N));
+			const cx = rx.max(int(0)).min(N.sub(int(1)));
+			const cy = ry.max(int(0)).min(N.sub(int(1)));
+			const cz = rz.max(int(0)).min(N.sub(int(1)));
+			const nIdx = uint(cx.add(cy.mul(N)).add(cz.mul(N2))).add(this.uRead);
+			const neighbourAlive = cells.element(nIdx).greaterThan(uint(0)).and(oob.not());
+
+			const visible = alive.and(neighbourAlive.not());
+			const scale = select(visible, float(1.0), float(0.0));
 			return positionLocal.mul(scale).add(center);
 		})();
 
@@ -411,7 +443,12 @@ export class Engine {
 				float(0.0),
 				float(state).sub(1.0).div(denom)
 			);
-			return mix(this.uAliveColor, this.uDyingColor, t);
+			const base = mix(this.uAliveColor, this.uDyingColor, t);
+			// thin dark border: darken the cell near each cube-face edge. Box-face
+			// UVs run 0..1, so distance to the nearest edge is min(u,1-u,v,1-v).
+			const edge = min(min(uv().x, uv().x.oneMinus()), min(uv().y, uv().y.oneMinus()));
+			const onBorder = edge.lessThan(this.uBorder);
+			return mix(base, base.mul(0.25), select(onBorder, float(1.0), float(0.0)));
 		})();
 		material.colorNode = colorNode;
 		material.emissiveNode = colorNode.mul(0.35);

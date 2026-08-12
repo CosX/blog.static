@@ -496,6 +496,16 @@ p a {
     color: #1a6b43 !important;
 }
 
+/* The CDN Prism theme sets background: hsla(0,0%,100%,.5) on these, which reads
+   as grey boxes behind every operator on a dark panel. */
+.token.operator,
+.token.entity,
+.token.url,
+.language-css .token.string,
+.style .token.string {
+    background: none !important;
+}
+
 .token.operator,
 .token.entity,
 .token.url {

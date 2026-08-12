@@ -39,6 +39,7 @@
 	let autoRotate = false;
 	let rotateSpeed = 1.0;
 	let isometric = true;
+	let border = false; // thin dark outline on each voxel face
 
 	// color cycling (alive + trail hues drift over time)
 	let colorCycle = false;
@@ -283,6 +284,10 @@
 		engine?.setProjection(isometric);
 	}
 
+	function applyBorder() {
+		engine?.setBorder(border);
+	}
+
 	function applyPreset(e: Event) {
 		const value = (e.target as HTMLSelectElement).value;
 		if (!value) return;
@@ -405,6 +410,10 @@
 				<label class="check" title="Isometric (orthographic) projection — no perspective foreshortening">
 					<input type="checkbox" bind:checked={isometric} on:change={applyProjection} />
 					Isometric
+				</label>
+				<label class="check" title="Thin dark outline on each voxel face">
+					<input type="checkbox" bind:checked={border} on:change={applyBorder} />
+					Borders
 				</label>
 				{#if autoRotate}
 					<label class="slider">
