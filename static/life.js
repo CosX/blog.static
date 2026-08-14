@@ -4,9 +4,10 @@
  * Each activation picks a random rule and seeding pattern, in the spirit of the
  * 3D cellular-automata demo's randomiser.
  *
- * This site builds with csr = false, so no Svelte code ever runs in the
- * browser. Like the theme toggle, this is wired by delegation against the
- * server-rendered markup and finds its button via [data-life-toggle].
+ * This file is the engine only, and is fetched on demand by life-loader.js the
+ * first time the effect is switched on -- most visits never toggle it, so it
+ * stays off the critical path. It owns no button wiring; it publishes
+ * window.__life and the loader drives it.
  */
 (function () {
 	var CELL = 10; // px per cell at CSS scale
@@ -19,6 +20,9 @@
 	var FADE_TAU = 150; // ms for a cell to ease most of the way in or out
 	var MIN_VISIBLE = 0.004; // skip drawing cells fainter than this
 	var STALL_GENS = 12; // quiet generations tolerated before resowing
+	var BRUSH_R = 3; // cell radius seeded under the pointer
+	var BRUSH_FILL = 0.45; // fill probability inside the brush
+	var BRUSH_MS = 40; // min gap between paints, so one sweep is a trail not a wall
 
 	// Rules are B/S notation over the 8-cell Moore neighbourhood, compiled to
 	// bitmasks: bit N set means "this neighbour count applies".
@@ -73,6 +77,7 @@
 	var stalled = 0;
 	var population = 0;
 	var running = false;
+	var lastPaint = 0;
 
 	// "B36/S23" -> two bitmasks. Unknown characters are ignored rather than
 	// thrown on: the table is a fixed literal above, not user input.
@@ -180,6 +185,26 @@
 		for (var i = 0; i < grid.length; i++) {
 			if (Math.random() < density) grid[i] = 1;
 		}
+	}
+
+	// Seeds a round blob of live cells at viewport coordinates. The canvas is
+	// fixed and full-viewport, so client coordinates map straight onto the grid.
+	// Cells are lit but their eased level is left alone, so new life fades in the
+	// same way a birth does.
+	function paint(clientX, clientY) {
+		if (!cur) return;
+		var cx = Math.floor(clientX / CELL);
+		var cy = Math.floor(clientY / CELL);
+		for (var y = -BRUSH_R; y <= BRUSH_R; y++) {
+			for (var x = -BRUSH_R; x <= BRUSH_R; x++) {
+				if (x * x + y * y > BRUSH_R * BRUSH_R) continue;
+				if (Math.random() > BRUSH_FILL) continue;
+				var gx = ((cx + x) % cols + cols) % cols;
+				var gy = ((cy + y) % rows + rows) % rows;
+				cur[gy * cols + gx] = 1;
+			}
+		}
+		stalled = 0; // hand-fed life counts as activity
 	}
 
 	function reset() {
@@ -398,35 +423,25 @@
 		for (var i = 0; i < buttons.length; i++) buttons[i].removeAttribute('title');
 	}
 
-	function sync(announce) {
-		var buttons = document.querySelectorAll('[data-life-toggle]');
-		for (var i = 0; i < buttons.length; i++) {
-			buttons[i].setAttribute('aria-pressed', running ? 'true' : 'false');
-		}
-		var status = document.getElementById('sr-status');
-		if (status && announce) {
-			status.textContent = running
-				? 'Cellular automata background enabled, rule ' + preset.name
-				: 'Cellular automata background disabled';
-		}
-	}
-
-	document.addEventListener('click', function (event) {
-		var button = event.target.closest('[data-life-toggle]');
-		if (!button) return;
-		if (running) {
-			stop();
-			try {
-				localStorage.removeItem('life');
-			} catch (e) {}
-		} else {
-			start();
-			try {
-				localStorage.setItem('life', 'on');
-			} catch (e) {}
-		}
-		sync(true);
-	});
+	// Moving the pointer sows life under it. Throttled so a fast sweep leaves a
+	// trail of clumps rather than a solid wall, which most rules just kill off.
+	// Under reduced motion there is no rAF loop, so redraw here instead: the
+	// field stays still and only the painted cells appear.
+	window.addEventListener(
+		'pointermove',
+		function (event) {
+			if (!running) return;
+			var now = event.timeStamp || Date.now();
+			if (now - lastPaint < BRUSH_MS) return;
+			lastPaint = now;
+			paint(event.clientX, event.clientY);
+			if (reduceMotion.matches) {
+				for (var i = 0; i < level.length; i++) level[i] = cur[i];
+				draw();
+			}
+		},
+		{ passive: true }
+	);
 
 	window.addEventListener('resize', function () {
 		if (!running) return;
@@ -446,16 +461,16 @@
 		}
 	});
 
-	// Hide the button where the effect cannot be seen, and restore the saved
-	// preference on load.
-	if (!routeAllowsLife()) {
-		root.classList.add('life-unavailable');
-	} else {
-		var saved = null;
-		try {
-			saved = localStorage.getItem('life');
-		} catch (e) {}
-		if (saved === 'on') start();
-	}
-	sync(false);
+	// The loader owns the button, storage and the live region; it only needs to
+	// switch the field on and off and to read back the rule it landed on.
+	window.__life = {
+		start: start,
+		stop: stop,
+		running: function () {
+			return running;
+		},
+		rule: function () {
+			return preset.name;
+		}
+	};
 })();

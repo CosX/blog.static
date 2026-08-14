@@ -7,6 +7,11 @@ on:
   pull_request:
     branches:
       - main  # Adjust this as necessary for your workflow needs
+  # Sanity webhook -> POST /repos/<owner>/<repo>/dispatches {"event_type":"sanity-update"}
+  # Rebuilds the static site so published/edited/deleted posts go live without a code push.
+  repository_dispatch:
+    types: [sanity-update]
+  workflow_dispatch:
 
 jobs:
   build-and-push:
@@ -35,6 +40,8 @@ jobs:
         context: .  # Adjust this if your Dockerfile is in a subdirectory
         file: ./Dockerfile  # Adjust this if your Dockerfile has a different filename
         push: true
+        build-args: |
+          CACHEBUST=${{ github.run_id }}
         tags: |
           ghcr.io/cosx/blog:latest
           ghcr.io/cosx/blog:${{ github.run_number }}

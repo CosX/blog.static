@@ -9,7 +9,9 @@ export async function load({ params }: { params: { slug: string } }) {
         projectId: 'hx6x3oye',
         dataset: 'production',
         apiVersion: '2021-08-31',
-        useCdn: true
+        // Build-time fetch: bypass the CDN so a webhook-triggered rebuild
+        // never bakes in stale content.
+        useCdn: false
       });
     const query = `
     *[_type == 'post' && slug.current == '`+slug+`'] {

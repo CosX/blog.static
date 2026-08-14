@@ -8,7 +8,7 @@ const sanityClient = createClient({
     projectId: 'hx6x3oye',
     dataset: 'production',
     apiVersion: '2021-08-31',
-    useCdn: true
+    useCdn: false
 });
 
 async function generateSitemap() {

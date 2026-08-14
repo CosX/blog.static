@@ -25,7 +25,8 @@
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		%sveltekit.body%
-		<script defer src="%sveltekit.assets%/life.js"></script>
+		<!-- Wires the Life toggle; it fetches life.js itself on first activation. -->
+		<script defer src="%sveltekit.assets%/life-loader.js"></script>
 		<script>
 			// No hydration on this site (csr = false), so the toggle is wired by
 			// delegation against the server-rendered markup.

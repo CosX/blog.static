@@ -16,7 +16,10 @@
     --code-blur: 10px;
     --tag-bg: #e2efe4;
     --tag-fg: #1f5c3d;
-    --life-alpha: 0.1;
+    /* Dark mode gets a bright accent on near-black, so a low alpha still reads.
+       Light mode paints a dark green on near-white, where thin glyph strokes
+       wash out; it needs roughly triple the alpha to look the same weight. */
+    --life-alpha: 0.3;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     color-scheme: light;
 }

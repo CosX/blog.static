@@ -6,7 +6,9 @@ export async function load() {
         projectId: 'hx6x3oye',
         dataset: 'production',
         apiVersion: '2021-08-31',
-        useCdn: true
+        // Build-time fetch: bypass the CDN so a webhook-triggered rebuild
+        // never bakes in stale content.
+        useCdn: false
       });
     const query = `
     {
