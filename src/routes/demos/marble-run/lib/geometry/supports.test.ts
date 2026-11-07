@@ -38,14 +38,16 @@ describe('support geometry', () => {
 		expect(volume(segs[1].mesh)).toBeLessThan(volume(segs[0].mesh));
 	});
 
-	it('baseplate is closed with one hole per node', () => {
-		const m = baseplateMesh(0, 3, 0, 2, DEFAULT_GEOMETRY);
+	it('baseplate is a closed lattice in one piece, well under a solid slab', () => {
+		const m = baseplateMesh(0, 7, 0, 7, DEFAULT_GEOMETRY);
 		const rep = manifoldReport(m);
 		expect(rep).toMatchObject({ ok: true });
 		expect(components(m)).toBe(1);
 		const hr = SUPPORT.pegR + DEFAULT_GEOMETRY.tol;
-		const area = 4 * NODE * 3 * NODE - 12 * Math.PI * hr * hr;
-		expect(volume(m) / (area * SUPPORT.plateT)).toBeCloseTo(1, 1);
+		const slab = (8 * NODE * 8 * NODE - 64 * Math.PI * hr * hr) * SUPPORT.plateT;
+		const r = volume(m) / slab;
+		expect(r).toBeGreaterThan(0.25);
+		expect(r).toBeLessThan(0.5);
 	});
 
 	it('baseplate tiles lock with tabs and matching slots', () => {
@@ -59,7 +61,10 @@ describe('support geometry', () => {
 		expect(volume(tabbed)).toBeGreaterThan(plain);
 		// the tabs reach into the next tile's area
 		expect(bounds(tabbed).max[0]).toBeCloseTo(5 * NODE + NODE / 2 + SUPPORT.tabLen, 0);
-		expect(volume(slotted)).toBeLessThan(plain);
+		// slots are cut out of a solid pad: less than the pads alone would add
+		const padded = baseplateMesh(6, 11, 0, 5, g);
+		expect(volume(slotted)).toBeGreaterThan(volume(padded));
+		expect(components(slotted)).toBe(1);
 	});
 });
 

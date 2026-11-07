@@ -31,7 +31,7 @@
 	import { BALL_INFO, BALL_PRESETS, HU, MARBLE_SIZES, MIN_PORT_H, TILE, scaleOf, type BallMaterial } from './lib/units';
 	import { EXAMPLES } from './lib/examples';
 	import * as store from './lib/storage';
-	import { DEFAULT_PRINT, type PrintOptions } from './lib/export/print';
+	import { BAMBU_X1_EXCLUDE, DEFAULT_PRINT, type PrintOptions } from './lib/export/print';
 	import type { ExportMessage } from './lib/export/worker';
 	import type { MarbleScene, Pick, Theme } from './lib/editor/scene';
 	import type { MarbleSim } from './lib/sim/physics';
@@ -247,8 +247,9 @@
 	let lastStatAt = 0;
 
 	// --- export state -------------------------------------------------------
-	const BEDS: { name: string; bed: [number, number, number] }[] = [
-		{ name: 'Bambu X1 / P1 / A1 (256³)', bed: [256, 256, 256] },
+	const BEDS: { name: string; bed: [number, number, number]; exclude?: [number, number, number, number][] }[] = [
+		{ name: 'Bambu X1 / P1 (256³)', bed: [256, 256, 256], exclude: BAMBU_X1_EXCLUDE },
+		{ name: 'Bambu A1 (256³)', bed: [256, 256, 256] },
 		{ name: 'Bambu A1 mini (180³)', bed: [180, 180, 180] },
 		{ name: 'Prusa MK4 (250×210×220)', bed: [250, 210, 220] },
 		{ name: 'Prusa MINI (180³)', bed: [180, 180, 180] },
@@ -256,12 +257,13 @@
 		{ name: 'Voron 350 (350³)', bed: [350, 350, 340] }
 	];
 	let bedIndex = $state(0);
-	let printOpts = $state<PrintOptions>({ ...DEFAULT_PRINT, bed: [...DEFAULT_PRINT.bed] as [number, number, number] });
+	let printOpts = $state<PrintOptions>({ ...DEFAULT_PRINT, bed: [...DEFAULT_PRINT.bed] as [number, number, number], exclude: DEFAULT_PRINT.exclude?.map((r) => [...r] as [number, number, number, number]) });
 	let exporting = $state(false);
 	let exportProgress = $state({ done: 0, total: 1, label: '' });
 	let exportResult = $state.raw<Extract<ExportMessage, { type: 'done' }> | null>(null);
 	/** Bed the last export was packed for (the inputs may change after). */
 	let exportBed = $state.raw<[number, number, number]>([256, 256, 256]);
+	let exportExclude = $state.raw<[number, number, number, number][]>([]);
 	let worker: Worker | null = null;
 
 	function say(text: string, kind: 'info' | 'warn' = 'info') {
@@ -764,6 +766,7 @@
 			say('Export failed: ' + e.message, 'warn');
 		};
 		exportBed = [...printOpts.bed] as [number, number, number];
+		exportExclude = $state.snapshot(printOpts.exclude) ?? [];
 		worker.postMessage({ layout, opts: $state.snapshot(printOpts) });
 	}
 
@@ -1279,7 +1282,10 @@
 		{:else if mode === 'export'}
 			<h2 class="side-title">Printer</h2>
 			<label class="field">Bed
-				<select class="select" bind:value={bedIndex} onchange={() => (printOpts.bed = [...BEDS[bedIndex].bed] as [number, number, number])}>
+				<select class="select" bind:value={bedIndex} onchange={() => {
+						printOpts.bed = [...BEDS[bedIndex].bed] as [number, number, number];
+						printOpts.exclude = BEDS[bedIndex].exclude?.map((r) => [...r] as [number, number, number, number]) ?? [];
+					}}>
 					{#each BEDS as b, i (b.name)}<option value={i}>{b.name}</option>{/each}
 				</select>
 			</label>
@@ -1326,6 +1332,7 @@
 						<li class="plate-card" class:special={p.settings !== 'plain'}>
 							<svg class="plate-svg" viewBox={`-2 -2 ${bw + 4} ${bd + 4}`} role="img" aria-label={`Plate ${i + 1} layout`}>
 								<rect class="bed" x="0" y="0" width={bw} height={bd} rx="4" />
+								{#each exportExclude as [ex0, ey0, ex1, ey1], k (k)}<rect class="excl" x={ex0} y={bd - ey1} width={ex1 - ex0} height={ey1 - ey0}><title>Printer keeps this corner clear</title></rect>{/each}
 								{#each p.items as it, k (k)}
 									{@const u = exportResult.units[it.unit]}
 									{@const w = it.rotated ? u.size[1] : u.size[0]}
@@ -2152,6 +2159,9 @@
 		fill: var(--surface);
 		stroke: var(--control);
 		stroke-width: 2;
+	}
+	.plate-svg .excl {
+		fill: var(--control);
 	}
 	.plate-svg .it {
 		fill-opacity: 0.8;

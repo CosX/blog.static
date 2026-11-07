@@ -92,6 +92,11 @@ export const SUPPORT = {
 	/** Pillars longer than this print in segments joined by a peg. */
 	pillarMaxLen: 100,
 	plateT: 4,
+	/** The baseplate is a lattice, not a slab: a collar round each peg hole,
+	 * ribs along the hole grid and a solid rim (about a third of the plastic). */
+	plateCollar: 2.4,
+	plateRib: 3.2,
+	plateRim: 4,
 	/** Bridge beam carrying a support over a lower track: height and width. */
 	beamH: 8,
 	beamW: 10,

@@ -108,7 +108,22 @@ export function baseplateMesh(i0: number, i1: number, j0: number, j1: number, g:
 		let d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
 		const hx = Math.min(i1, Math.max(i0, Math.round(x / N))) * N,
 			hz = Math.min(j1, Math.max(j0, Math.round(z / N))) * N;
-		d = Math.max(d, hr - Math.hypot(x - hx, z - hz));
+		// lattice: collars, ribs between them, the rim, and pads round the slots
+		let lat = Math.min(
+			Math.hypot(x - hx, z - hz) - (hr + SUPPORT.plateCollar),
+			Math.min(Math.abs(x - hx), Math.abs(z - hz)) - SUPPORT.plateRib / 2,
+			Math.min(-qx, -qz) - SUPPORT.plateRim
+		);
+		const pad = SUPPORT.plateCollar;
+		if (edges.left) {
+			const zc = centre(z, Z0, Z1);
+			if (zc === zc) lat = Math.min(lat, Math.max(x - X0 - (L + tol + pad), Math.abs(z - zc) - (n1 + tol + pad)));
+		}
+		if (edges.front) {
+			const xc = centre(x, X0, X1);
+			if (xc === xc) lat = Math.min(lat, Math.max(z - Z0 - (L + tol + pad), Math.abs(x - xc) - (n1 + tol + pad)));
+		}
+		d = Math.max(d, lat, hr - Math.hypot(x - hx, z - hz));
 		const slab = Math.max(y, -T - y);
 		// tabs out of +X and +Z
 		if (edges.right) {

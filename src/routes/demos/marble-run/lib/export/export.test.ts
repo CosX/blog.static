@@ -197,6 +197,33 @@ describe('print export', () => {
 		expect(plates[0].title).toBe('Pillars');
 	});
 
+	it('keeps every part clear of the printer exclusion corner', () => {
+		const exclude: [number, number, number, number][] = [[0, 0, 18, 28]];
+		const clearOf = (plates: ReturnType<typeof pack>, units: PrintUnit[]) => {
+			for (const p of plates)
+				for (const it of p.items) {
+					const s = units[it.unit].size;
+					const w = it.rotated ? s[1] : s[0],
+						d = it.rotated ? s[0] : s[1];
+					const hit = it.x < 18 + 5 && it.y < 28 + 5 && it.x + w > -5 && it.y + d > -5;
+					expect(hit, `${units[it.unit].name} at ${it.x.toFixed(0)},${it.y.toFixed(0)}`).toBe(false);
+					expect(it.x + w).toBeLessThanOrEqual(256 + 1e-6);
+					expect(it.y + d).toBeLessThanOrEqual(256 + 1e-6);
+				}
+		};
+		// a near full-width tile stacked with another (the case Bambu rejected)
+		const units = [box('wide', 'baseplate', 2, [230, 100, 4]), box('pillar', 'pillar', 30, [60, 10, 10])];
+		clearOf(pack(units, { bed: [256, 256, 256], gap: 5, exclude }), units);
+		const big = buildPrintPlan(chainParts(emptyLayout(), { part: 'hopper', x: 0, z: 0, h: 30, rot: 0 }, ['straight', 'straight', 'straight', 'straight', 'straight', 'curve-r', 'straight', 'straight', 'straight', 'straight', 'catch']), {
+			...opts,
+			parts: false,
+			bed: [256, 256, 256],
+			exclude
+		});
+		clearOf(big.plates, big.units);
+		expect(big.warnings).toEqual([]);
+	}, 60000);
+
 	it('names plate files by what is on them', () => {
 		const files = buildExportFiles(plan, opts.bed, 'Test run');
 		expect(files.plateFiles.length).toBe(plan.plates.length);

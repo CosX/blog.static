@@ -30,7 +30,13 @@ export interface PrintOptions {
 	pillars: boolean;
 	baseplate: boolean;
 	gap: number;
+	/** Bed areas the printer keeps clear, [x0, y0, x1, y1] mm from the
+	 * front-left corner (the Bambu X1 / P1 corner by the purge chute). */
+	exclude?: [number, number, number, number][];
 }
+
+/** Bambu X1 and P1 refuse parts in the front-left corner, 18 × 28 mm. */
+export const BAMBU_X1_EXCLUDE: [number, number, number, number][] = [[0, 0, 18, 28]];
 
 export const DEFAULT_PRINT: PrintOptions = {
 	bed: [256, 256, 256],
@@ -38,7 +44,8 @@ export const DEFAULT_PRINT: PrintOptions = {
 	parts: true,
 	pillars: true,
 	baseplate: true,
-	gap: 5
+	gap: 5,
+	exclude: BAMBU_X1_EXCLUDE
 };
 
 export type UnitKind = 'part' | 'pillar' | 'bridge' | 'baseplate';
@@ -367,9 +374,10 @@ export function buildPrintPlan(layout: Layout, opts: PrintOptions, progress?: Pl
 				i1 = (cb.x1 + 1) * per,
 				j0 = cb.z0 * per,
 				j1 = (cb.z1 + 1) * per;
-			// largest tile count that fits the bed with its jigsaw tabs (keep 2 mm margin)
-			const nx = Math.max(1, Math.floor((opts.bed[0] - 2 - SUPPORT.tabLen * s) / (NODE * s)));
-			const nz = Math.max(1, Math.floor((opts.bed[1] - 2 - SUPPORT.tabLen * s) / (NODE * s)));
+			// largest tile count that fits the free bed with its jigsaw tabs
+			const [fw, fd] = freeArea(opts);
+			const nx = Math.max(1, Math.floor((fw - SUPPORT.tabLen * s) / (NODE * s)));
+			const nz = Math.max(1, Math.floor((fd - SUPPORT.tabLen * s) / (NODE * s)));
 			let k = 0;
 			for (let a = i0; a <= i1; a += nx)
 				for (let b = j0; b <= j1; b += nz) {
@@ -399,6 +407,8 @@ const PLATE_MARGIN = 3;
 /** Extra spacing between parts that get a brim or supports, so neither fuses. */
 const GAP_FOR: Record<PlateSettings, number> = { plain: 0, brim: 8, support: 6 };
 const SETTINGS_ORDER: PlateSettings[] = ['plain', 'brim', 'support'];
+/** How far parts stay from an exclusion area, mm (slicers warn when closer). */
+const EXCLUDE_CLEAR = 5;
 
 export function plateSettings(u: Pick<PrintUnit, 'needs'>): PlateSettings {
 	return u.needs?.support ? 'support' : u.needs?.brim ? 'brim' : 'plain';
@@ -475,21 +485,25 @@ const ORDERS: ((a: Box, b: Box) => number)[] = [
 ];
 
 /** Pack boxes onto as few beds as possible, keeping a border where it fits. */
-function packBoxes(boxes: Box[], W: number, D: number, gap: number): PlateItem[][] {
+function packBoxes(boxes: Box[], W: number, D: number, gap: number, zones: Rect[]): PlateItem[][] {
 	let best: { plates: PlateItem[][]; score: number } | null = null;
 	for (const order of ORDERS)
 		for (const fit of ['short-side', 'area', 'bottom-left'] as Fit[]) {
 			const items = [...boxes].sort((a, b) => order(a, b) || a.unit - b.unit);
 			// boxes carry the gap on two sides, the bin gets it back once
-			const bins: { bin: Bin; items: PlateItem[]; area: number }[] = [];
-			const mk = (m: number) => ({ bin: new Bin(W - 2 * m + gap, D - 2 * m + gap, fit), items: [] as PlateItem[], area: 0 });
+			const bins: { bin: Bin; m: number; items: PlateItem[]; area: number }[] = [];
+			const mk = (m: number) => {
+				const bin = new Bin(W - 2 * m + gap, D - 2 * m + gap, fit);
+				for (const z of zones) bin.use({ ...z, x: z.x - m, y: z.y - m });
+				return { bin, m, items: [] as PlateItem[], area: 0 };
+			};
 			const put = (b: (typeof bins)[number], it: Box): boolean => {
 				const bw = it.w + gap,
 					bd = it.d + gap;
 				const f = b.bin.find(bw, bd);
 				if (!f) return false;
 				b.bin.use({ x: f.x, y: f.y, w: f.rot ? bd : bw, h: f.rot ? bw : bd });
-				b.items.push({ unit: it.unit, x: f.x, y: f.y, rotated: f.rot });
+				b.items.push({ unit: it.unit, x: f.x + b.m, y: f.y + b.m, rotated: f.rot });
 				b.area += it.w * it.d;
 				return true;
 			};
@@ -499,13 +513,29 @@ function packBoxes(boxes: Box[], W: number, D: number, gap: number): PlateItem[]
 				// on its own hanging over (the plan warns about it)
 				const b = [PLATE_MARGIN, 0].map(mk).find((b) => put(b, it));
 				if (b) bins.push(b);
-				else bins.push({ bin: new Bin(0, 0), items: [{ unit: it.unit, x: 0, y: 0, rotated: false }], area: it.w * it.d });
+				else bins.push({ bin: new Bin(0, 0), m: 0, items: [{ unit: it.unit, x: 0, y: 0, rotated: false }], area: it.w * it.d });
 			}
 			// fewest plates, then the fullest early plates (an emptier last one)
 			const score = bins.length * 1e6 - bins.reduce((a, b) => a + (b.area / (W * D)) ** 2, 0);
 			if (!best || score < best.score - 1e-9) best = { plates: bins.map((b) => b.items), score };
 		}
 	return best?.plates ?? [];
+}
+
+const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Exclusion areas grown by the clearance parts keep from them. */
+function exclusionZones(opts: Pick<PrintOptions, 'exclude'>): Rect[] {
+	return (opts.exclude ?? []).map(([x0, y0, x1, y1]) => ({ x: x0 - EXCLUDE_CLEAR, y: y0 - EXCLUDE_CLEAR, w: x1 - x0 + 2 * EXCLUDE_CLEAR, h: y1 - y0 + 2 * EXCLUDE_CLEAR }));
+}
+
+/** Biggest clear rectangle on the bed inside the plate border, [w, d] mm. */
+export function freeArea(opts: Pick<PrintOptions, 'bed' | 'exclude'>): [number, number] {
+	const m = PLATE_MARGIN;
+	const bin = new Bin(opts.bed[0] - 2 * m, opts.bed[1] - 2 * m);
+	for (const z of exclusionZones(opts)) bin.use({ ...z, x: z.x - m, y: z.y - m });
+	const r = bin.free.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a), { x: 0, y: 0, w: 0, h: 0 });
+	return [r.w, r.h];
 }
 
 /**
@@ -515,10 +545,12 @@ function packBoxes(boxes: Box[], W: number, D: number, gap: number): PlateItem[]
  * otherwise track and pillars fill the space round them. Biggest parts go
  * first and smaller ones fill the gaps (MaxRects, either way round, best of a
  * few orderings). Each plate's parts are centred on the bed with a clear
- * border. Parts too big for the bed get a plate of their own.
+ * border, kept off the printer's exclusion areas. Parts too big for the bed
+ * get a plate of their own.
  */
-export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap'>): Plate[] {
+export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap' | 'exclude'>): Plate[] {
 	const [W, D] = opts.bed;
+	const zones = exclusionZones(opts);
 	const raw: { settings: PlateSettings; items: PlateItem[] }[] = [];
 	for (const settings of SETTINGS_ORDER) {
 		const gap = opts.gap + GAP_FOR[settings];
@@ -528,8 +560,8 @@ export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap'>
 		});
 		if (!boxes.length) continue;
 		const isBase = (b: Box) => units[b.unit].kind === 'baseplate';
-		const mixed = packBoxes(boxes, W, D, gap);
-		const apart = [...packBoxes(boxes.filter(isBase), W, D, gap), ...packBoxes(boxes.filter((b) => !isBase(b)), W, D, gap)];
+		const mixed = packBoxes(boxes, W, D, gap, zones);
+		const apart = [...packBoxes(boxes.filter(isBase), W, D, gap, zones), ...packBoxes(boxes.filter((b) => !isBase(b)), W, D, gap, zones)];
 		for (const items of apart.length <= mixed.length ? apart : mixed) raw.push({ settings, items });
 	}
 
@@ -538,7 +570,7 @@ export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap'>
 			const s = units[it.unit].size;
 			return it.rotated ? [s[1], s[0]] : [s[0], s[1]];
 		};
-		// centre the group on the bed
+		// centre the group on the bed, or as near as the exclusion areas allow
 		let x0 = Infinity,
 			y0 = Infinity,
 			x1 = -Infinity,
@@ -550,8 +582,14 @@ export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap'>
 			x1 = Math.max(x1, it.x + w);
 			y1 = Math.max(y1, it.y + d);
 		}
-		const dx = Math.max(0, (W - (x1 - x0)) / 2) - x0,
-			dy = Math.max(0, (D - (y1 - y0)) / 2) - y0;
+		const cx = Math.max(0, (W - (x1 - x0)) / 2) - x0,
+			cy = Math.max(0, (D - (y1 - y0)) / 2) - y0;
+		const clear = (dx: number, dy: number) =>
+			items.every((it) => {
+				const [w, d] = dims(it);
+				return zones.every((z) => !hits({ x: it.x + dx, y: it.y + dy, w, h: d }, z));
+			});
+		const [dx, dy] = [[cx, cy], [cx, 0], [0, cy]].find(([a, b]) => clear(a, b)) ?? [0, 0];
 		const placed = items.map((it) => ({ ...it, x: it.x + dx, y: it.y + dy }));
 		const counts = new Map<number, number>();
 		let area = 0,

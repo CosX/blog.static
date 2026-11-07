@@ -660,6 +660,11 @@ function conePart(opts: {
 			}
 			const ch = channel(outlet, prof);
 			ch.extStart = 4;
+			// open the outlet right up through the drum rim: a strip of rim left
+			// over it would be a bridge with nothing under it when printing
+			const hi = top + 1 - Math.min(...outlet.pts.filter((_, i) => i % 3 === 1));
+			ch.inner = uSlot(prof.ri, Math.max(prof.top + prof.rb + 3, hi));
+			ch.reach = Math.max(ch.reach, Math.hypot(prof.ri, hi) + 0.5);
 			return {
 				bodies: [{ name: opts.name, role: 'static', print: true, spec: { prims, channels: [ch] } }],
 				supports,
