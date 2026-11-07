@@ -26,7 +26,8 @@ async function generateSitemap() {
         { url: '', priority: '1.0', changefreq: 'weekly', lastmod: new Date().toISOString() },
         { url: '/demos/minesweeper', priority: '0.6', changefreq: 'monthly', lastmod: new Date().toISOString() },
         { url: '/demos/sand-game', priority: '0.6', changefreq: 'monthly', lastmod: new Date().toISOString() },
-        { url: '/demos/3d-cellular-automata', priority: '0.6', changefreq: 'monthly', lastmod: new Date().toISOString() }
+        { url: '/demos/3d-cellular-automata', priority: '0.6', changefreq: 'monthly', lastmod: new Date().toISOString() },
+        { url: '/demos/marble-run', priority: '0.6', changefreq: 'monthly', lastmod: new Date().toISOString() }
     ];
     
     // Generate XML sitemap

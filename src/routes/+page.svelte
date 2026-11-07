@@ -45,5 +45,8 @@
 		<li>
 			<a href="/demos/3d-cellular-automata">3D cellular automata (WebGPU)</a>
 		</li>
+		<li>
+			<a href="/demos/marble-run">Marble run builder: simulate and 3D print</a>
+		</li>
 	</ul>
 </nav>
