@@ -109,9 +109,10 @@
 	let slopeSel = $state<Slope>('flat');
 	let special = $state<string | null>(null);
 	let follow = $state(true);
-	// auto-bottom: after a delete, runs drop as low as they go (shortest pillars)
+	// auto-bottom (on unless turned off): after a delete, runs drop as low as
+	// they go (shortest pillars)
 	const AUTO_BOTTOM_KEY = 'marble-run:auto-bottom';
-	let autoBottom = $state(false);
+	let autoBottom = $state(true);
 	function setAutoBottom(on: boolean) {
 		autoBottom = on;
 		try {
@@ -416,6 +417,12 @@
 		commit(next);
 		// by piece and exit, not position: auto-bottom may have lowered it
 		if (feed) setCursor(connections(layout).openExits.find((e) => e.piece === feed.piece && e.index === feed.index) ?? null);
+		// the camera backs up the track with the cursor, as it follows it when building
+		if (cursor && follow) scene?.focus(cursor.pos);
+		if (cursor && !PART_BY_ID[partId].entry) {
+			partId = constructedPart();
+			updateGhost();
+		}
 		if (note) say(`${PART_BY_ID[p.part]?.name ?? 'Piece'} removed.${note}`);
 	}
 
@@ -823,9 +830,9 @@
 				resizeObserver = new ResizeObserver(() => scene?.resize());
 				resizeObserver.observe(canvas);
 				try {
-					autoBottom = localStorage.getItem(AUTO_BOTTOM_KEY) === '1';
+					autoBottom = localStorage.getItem(AUTO_BOTTOM_KEY) !== '0';
 				} catch {
-					/* storage blocked: off */
+					/* storage blocked: the default */
 				}
 				const saved = store.loadAutosave();
 				const start = saved && saved.pieces.length ? saved : EXAMPLES[0].build();
