@@ -2,7 +2,7 @@
 
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { mulAffine, rotationZ, translation, type MeshData } from '../geometry/mesh';
-import type { PrintPlan } from './print';
+import type { Plate, PrintPlan } from './print';
 
 export function stl(m: MeshData, name = 'marble-run'): Uint8Array {
 	const n = m.indices.length / 3;
@@ -108,11 +108,15 @@ function itemTransform(x: number, y: number, rotated: boolean, size: [number, nu
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+export const plateFileName = (p: Plate, i: number) => `plate-${String(i + 1).padStart(2, '0')}-${slug(p.title)}${p.settings === 'plain' ? '' : '-' + p.settings}.3mf`;
+
 export interface ExportFiles {
 	/** One 3MF with every plate laid out side by side. */
 	all3mf: Uint8Array;
 	/** Zip with one 3MF per plate. */
 	plates3mf: Uint8Array;
+	/** The same per-plate 3MFs, one each, in plate order. */
+	plateFiles: Uint8Array[];
 	/** Zip with one STL per distinct part (count in the file name) and a parts list. */
 	stlZip: Uint8Array;
 }
@@ -123,7 +127,11 @@ export function partsList(plan: PrintPlan, title: string): string {
 		lines.push(`  ${String(u.count).padStart(3)} × ${u.name}  (${u.size.map((v) => v.toFixed(0)).join(' × ')} mm, ${u.note ?? ''})`);
 		for (const r of u.risks) lines.push(`        ! ${r}`);
 	}
-	lines.push('', `Plates: ${plan.plates.length}`);
+	lines.push('', `Recommended plates: ${plan.plates.length}`);
+	plan.plates.forEach((p, i) => {
+		lines.push('', `  Plate ${i + 1}: ${p.title} (${plateFileName(p, i)})`, `    ${Math.round(p.height)} mm tall, about ${Math.round(p.grams)} g, ${Math.round(p.fill * 100)}% of the bed. ${p.advice}`);
+		for (const c of p.contents) lines.push(`    ${String(c.count).padStart(3)} × ${c.name}`);
+	});
 	if (plan.warnings.length) lines.push('', 'Warnings:', ...plan.warnings.map((w) => '  ' + w));
 	lines.push(
 		'',
@@ -141,23 +149,21 @@ export function partsList(plan: PrintPlan, title: string): string {
 export function buildExportFiles(plan: PrintPlan, bed: [number, number, number], title: string): ExportFiles {
 	const objectsFor = (plateIdx: number[] | null, spread: boolean): ThreeMfObject[] => {
 		const objs = plan.units.map((u) => ({ name: u.name, mesh: u.mesh, items: [] as number[][] }));
-		plan.plates.forEach((items, pi) => {
+		plan.plates.forEach((plate, pi) => {
 			if (plateIdx && !plateIdx.includes(pi)) return;
 			const off = spread ? pi * (bed[0] + 20) : 0;
-			for (const it of items) objs[it.unit].items.push(itemTransform(it.x, it.y, it.rotated, plan.units[it.unit].size, off));
+			for (const it of plate.items) objs[it.unit].items.push(itemTransform(it.x, it.y, it.rotated, plan.units[it.unit].size, off));
 		});
 		return objs.filter((o) => o.items.length);
 	};
 	const all3mf = threeMf(objectsFor(null, true), title);
-	const plateFiles: Zippable = {};
-	plan.plates.forEach((_, pi) => {
-		plateFiles[`plate-${String(pi + 1).padStart(2, '0')}.3mf`] = [threeMf(objectsFor([pi], false), `${title} plate ${pi + 1}`), { level: 0 }];
-	});
-	plateFiles['parts-list.txt'] = strToU8(partsList(plan, title));
-	const plates3mf = zipSync(plateFiles);
+	const plateFiles = plan.plates.map((p, pi) => threeMf(objectsFor([pi], false), `${title} plate ${pi + 1}: ${p.title}`));
+	const plateZip: Zippable = { 'parts-list.txt': strToU8(partsList(plan, title)) };
+	plan.plates.forEach((p, pi) => (plateZip[plateFileName(p, pi)] = [plateFiles[pi], { level: 0 }]));
+	const plates3mf = zipSync(plateZip);
 	const stls: Zippable = { 'parts-list.txt': strToU8(partsList(plan, title)) };
 	plan.units.forEach((u, i) => {
 		stls[`${String(i + 1).padStart(2, '0')}-${slug(u.name)}-x${u.count}.stl`] = stl(u.mesh, u.name);
 	});
-	return { all3mf, plates3mf, stlZip: zipSync(stls, { level: 6 }) };
+	return { all3mf, plates3mf, plateFiles, stlZip: zipSync(stls, { level: 6 }) };
 }

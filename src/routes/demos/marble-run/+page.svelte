@@ -32,7 +32,7 @@
 	import { EXAMPLES } from './lib/examples';
 	import * as store from './lib/storage';
 	import { DEFAULT_PRINT, type PrintOptions } from './lib/export/print';
-	import type { ExportMessage, ExportSummaryUnit } from './lib/export/worker';
+	import type { ExportMessage } from './lib/export/worker';
 	import type { MarbleScene, Pick, Theme } from './lib/editor/scene';
 	import type { MarbleSim } from './lib/sim/physics';
 
@@ -259,17 +259,9 @@
 	let printOpts = $state<PrintOptions>({ ...DEFAULT_PRINT, bed: [...DEFAULT_PRINT.bed] as [number, number, number] });
 	let exporting = $state(false);
 	let exportProgress = $state({ done: 0, total: 1, label: '' });
-	let exportResult = $state.raw<{
-		all3mf: Uint8Array;
-		plates3mf: Uint8Array;
-		stlZip: Uint8Array;
-		units: ExportSummaryUnit[];
-		plates: number;
-		warnings: string[];
-		notes: string[];
-		objects: number;
-		triangles: number;
-	} | null>(null);
+	let exportResult = $state.raw<Extract<ExportMessage, { type: 'done' }> | null>(null);
+	/** Bed the last export was packed for (the inputs may change after). */
+	let exportBed = $state.raw<[number, number, number]>([256, 256, 256]);
 	let worker: Worker | null = null;
 
 	function say(text: string, kind: 'info' | 'warn' = 'info') {
@@ -771,6 +763,7 @@
 			exporting = false;
 			say('Export failed: ' + e.message, 'warn');
 		};
+		exportBed = [...printOpts.bed] as [number, number, number];
 		worker.postMessage({ layout, opts: $state.snapshot(printOpts) });
 	}
 
@@ -1315,7 +1308,8 @@
 			{#if exportResult}
 				<dl class="kv">
 					<dt>Objects</dt><dd>{exportResult.objects}</dd>
-					<dt>Plates</dt><dd>{exportResult.plates}</dd>
+					<dt>Plates</dt><dd>{exportResult.plates.length}</dd>
+					<dt>Filament</dt><dd>≈ {Math.round(exportResult.plates.reduce((a, p) => a + p.grams, 0))} g</dd>
 					<dt>Triangles</dt><dd>{(exportResult.triangles / 1000).toFixed(0)}k</dd>
 				</dl>
 				{#each exportResult.warnings as w (w)}<p class="inline-warning">{w}</p>{/each}
@@ -1324,6 +1318,34 @@
 					<button class="btn" onclick={() => store.download(`${fileBase}-plates.zip`, exportResult!.plates3mf, 'application/zip')}>3MF per plate, zip <span class="unit">{kb(exportResult.plates3mf.length)}</span></button>
 					<button class="btn" onclick={() => store.download(`${fileBase}-stl.zip`, exportResult!.stlZip, 'application/zip')}>STL files, zip <span class="unit">{kb(exportResult.stlZip.length)}</span></button>
 				</div>
+				<h2 class="side-title">Recommended plates</h2>
+				<p class="note">Parts that need the same slicer settings share a plate, so each plate slices with one profile and no supports unless it says so. Print in order: baseplate first.</p>
+				<ol class="plates">
+					{#each exportResult.plates as p, i (i)}
+						{@const [bw, bd] = exportBed}
+						<li class="plate-card" class:special={p.settings !== 'plain'}>
+							<svg class="plate-svg" viewBox={`-2 -2 ${bw + 4} ${bd + 4}`} role="img" aria-label={`Plate ${i + 1} layout`}>
+								<rect class="bed" x="0" y="0" width={bw} height={bd} rx="4" />
+								{#each p.items as it, k (k)}
+									{@const u = exportResult.units[it.unit]}
+									{@const w = it.rotated ? u.size[1] : u.size[0]}
+									{@const d = it.rotated ? u.size[0] : u.size[1]}
+									<rect class={`it ${u.kind}`} x={it.x} y={bd - it.y - d} width={w} height={d} rx="1.5"><title>{u.name}</title></rect>
+								{/each}
+							</svg>
+							<div class="plate-body">
+								<b>Plate {i + 1}: {p.title}</b>
+								<div class="muted small tnum">{p.items.length} part{p.items.length === 1 ? '' : 's'} · {Math.round(p.height)} mm tall · ≈ {Math.round(p.grams)} g · {Math.round(p.fill * 100)}% of the bed</div>
+								{#if p.settings !== 'plain'}<div class="r-risk">{p.advice}</div>{/if}
+							</div>
+							<details class="plate-contents small">
+								<summary>What's on it</summary>
+								<ul class="parts-list">{#each p.contents as c (c.name)}<li><b class="tnum">{c.count}×</b> {c.name}</li>{/each}</ul>
+							</details>
+							<button class="btn plate-dl" onclick={() => store.download(`${fileBase}-${p.file}`, exportResult!.plateFiles[i], 'model/3mf')}>Download plate {i + 1} <span class="unit">{kb(exportResult.plateFiles[i].length)}</span></button>
+						</li>
+					{/each}
+				</ol>
 				<h2 class="side-title">Print check</h2>
 				{@const risky = exportResult.units.filter((u) => u.risks.length)}
 				<p class="note">
@@ -2088,6 +2110,61 @@
 	}
 	.report li.risky {
 		background: var(--pill-warn-bg);
+	}
+	.plates {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.plate-card {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr);
+		gap: 6px 10px;
+		padding: 8px 10px;
+		border-radius: 8px;
+		background: var(--raised);
+		font-size: 13px;
+	}
+	.plate-card.special {
+		background: var(--pill-warn-bg);
+	}
+	.plate-body {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		min-width: 0;
+	}
+	.plate-contents,
+	.plate-dl {
+		grid-column: 1 / -1;
+	}
+	.plate-dl {
+		justify-content: space-between;
+	}
+	.plate-svg {
+		width: 64px;
+		height: auto;
+	}
+	.plate-svg .bed {
+		fill: var(--surface);
+		stroke: var(--control);
+		stroke-width: 2;
+	}
+	.plate-svg .it {
+		fill-opacity: 0.8;
+	}
+	.plate-svg .it.part {
+		fill: #3b82f6;
+	}
+	.plate-svg .it.pillar,
+	.plate-svg .it.bridge {
+		fill: #10b981;
+	}
+	.plate-svg .it.baseplate {
+		fill: #a1a1aa;
 	}
 	.r-head {
 		display: flex;

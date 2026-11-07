@@ -1,7 +1,7 @@
 // Builds print files off the main thread.
 
-import { buildPrintPlan, planStats, type PrintOptions } from './print';
-import { buildExportFiles } from './formats';
+import { buildPrintPlan, planStats, type Plate, type PrintOptions } from './print';
+import { buildExportFiles, plateFileName } from './formats';
 import type { Layout } from '../track';
 
 export interface ExportRequest {
@@ -25,9 +25,10 @@ export type ExportMessage =
 			type: 'done';
 			all3mf: Uint8Array;
 			plates3mf: Uint8Array;
+			plateFiles: Uint8Array[];
 			stlZip: Uint8Array;
 			units: ExportSummaryUnit[];
-			plates: number;
+			plates: (Plate & { file: string })[];
 			warnings: string[];
 			notes: string[];
 			objects: number;
@@ -48,12 +49,12 @@ self.onmessage = (e: MessageEvent<ExportRequest>) => {
 				type: 'done',
 				...files,
 				units: plan.units.map((u) => ({ name: u.name, kind: u.kind, count: u.count, size: u.size, note: u.note, stats: u.stats, risks: u.risks })),
-				plates: plan.plates.length,
+				plates: plan.plates.map((p, i) => ({ ...p, file: plateFileName(p, i) })),
 				warnings: plan.warnings,
 				notes: plan.notes,
 				...st
 			},
-			[files.all3mf.buffer, files.plates3mf.buffer, files.stlZip.buffer]
+			[files.all3mf.buffer, files.plates3mf.buffer, files.stlZip.buffer, ...files.plateFiles.map((f) => f.buffer)]
 		);
 	} catch (err) {
 		post({ type: 'error', message: err instanceof Error ? err.message : String(err) });

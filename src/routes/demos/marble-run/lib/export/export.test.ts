@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { unzipSync, strFromU8 } from 'fflate';
-import { buildPrintPlan, DEFAULT_PRINT, pack } from './print';
-import { buildExportFiles, stl } from './formats';
+import { buildPrintPlan, DEFAULT_PRINT, pack, type PrintUnit } from './print';
+import { buildExportFiles, plateFileName, stl } from './formats';
 import { chainParts, emptyLayout } from '../track';
 import { manifoldReport, triCount } from '../geometry/mesh';
 
@@ -29,7 +29,7 @@ describe('print export', () => {
 	});
 
 	it('packs plates without overlaps inside the bed', () => {
-		for (const items of plan.plates) {
+		for (const { items } of plan.plates) {
 			const rects = items.map((it) => {
 				const s = plan.units[it.unit].size;
 				const w = it.rotated ? s[1] : s[0],
@@ -37,6 +37,8 @@ describe('print export', () => {
 				return [it.x, it.y, it.x + w, it.y + d];
 			});
 			for (const r of rects) {
+				expect(r[0]).toBeGreaterThanOrEqual(-1e-6);
+				expect(r[1]).toBeGreaterThanOrEqual(-1e-6);
 				expect(r[2]).toBeLessThanOrEqual(opts.bed[0] + 1e-6);
 				expect(r[3]).toBeLessThanOrEqual(opts.bed[1] + 1e-6);
 			}
@@ -48,7 +50,7 @@ describe('print export', () => {
 					expect(overlap).toBe(false);
 				}
 		}
-		const total = plan.plates.reduce((a, p) => a + p.length, 0);
+		const total = plan.plates.reduce((a, p) => a + p.items.length, 0);
 		expect(total).toBe(plan.units.reduce((a, u) => a + u.count, 0));
 	});
 
@@ -136,5 +138,72 @@ describe('print export', () => {
 	it('pack puts oversize items on their own plate', () => {
 		const plates = pack([{ key: 'a', name: 'a', kind: 'part', mesh: plan.units[0].mesh, count: 2, size: [300, 10, 10], stats: { overhang: 0, bed: 0, height: 10 }, risks: [] }], { bed: [100, 100, 100], gap: 2 });
 		expect(plates.length).toBe(2);
+	});
+
+	const box = (key: string, kind: PrintUnit['kind'], count: number, size: [number, number, number], needs = { support: false, brim: false }): PrintUnit => ({
+		key,
+		name: key,
+		kind,
+		mesh: plan.units[0].mesh,
+		count,
+		size,
+		stats: { overhang: 0, bed: 0, height: size[2] },
+		risks: [],
+		needs,
+		grams: 10
+	});
+
+	it('recommended plates keep slicer settings apart, fill gaps and centre the parts', () => {
+		const units = [
+			box('track', 'part', 6, [80, 40, 30]),
+			box('tall', 'part', 1, [40, 40, 90], { support: false, brim: true }),
+			box('overhang', 'part', 1, [60, 60, 40], { support: true, brim: false }),
+			box('pillar', 'pillar', 8, [60, 10, 10])
+		];
+		const plates = pack(units, { bed: [200, 200, 200], gap: 5 });
+		// track and pillars share plain plates; brim and supports each on their own
+		expect(plates.map((p) => p.settings)).toEqual(['plain', 'brim', 'support']);
+		expect(plates[0].title).toBe('Track + pillars');
+		expect(plates[0].contents).toEqual([
+			{ name: 'track', count: 6 },
+			{ name: 'pillar', count: 8 }
+		]);
+		expect(plates[0].grams).toBe(140);
+		expect(plates[2].advice).toMatch(/supports/);
+		for (const p of plates) {
+			let x0 = Infinity,
+				x1 = -Infinity,
+				y0 = Infinity,
+				y1 = -Infinity;
+			for (const it of p.items) {
+				const s = units[it.unit].size;
+				const w = it.rotated ? s[1] : s[0],
+					d = it.rotated ? s[0] : s[1];
+				x0 = Math.min(x0, it.x);
+				y0 = Math.min(y0, it.y);
+				x1 = Math.max(x1, it.x + w);
+				y1 = Math.max(y1, it.y + d);
+			}
+			expect(x0 + x1, p.title).toBeCloseTo(200, 6);
+			expect(y0 + y1, p.title).toBeCloseTo(200, 6);
+			expect(x0, p.title).toBeGreaterThanOrEqual(3 - 1e-6);
+		}
+	});
+
+	it('packs tighter than one part per row', () => {
+		// 30 pillars 60×10 fit one 200 bed three to a row
+		const plates = pack([box('pillar', 'pillar', 30, [60, 10, 10])], { bed: [200, 200, 200], gap: 4 });
+		expect(plates.length).toBe(1);
+		expect(plates[0].title).toBe('Pillars');
+	});
+
+	it('names plate files by what is on them', () => {
+		const files = buildExportFiles(plan, opts.bed, 'Test run');
+		expect(files.plateFiles.length).toBe(plan.plates.length);
+		const names = Object.keys(unzipSync(files.plates3mf)).filter((n) => n.endsWith('.3mf'));
+		expect(names).toEqual(plan.plates.map((p, i) => plateFileName(p, i)));
+		expect(names[0]).toMatch(/^plate-01-[a-z-]+\.3mf$/);
+		const list = strFromU8(unzipSync(files.plates3mf)['parts-list.txt']);
+		expect(list).toContain('Plate 1: ' + plan.plates[0].title);
 	});
 });

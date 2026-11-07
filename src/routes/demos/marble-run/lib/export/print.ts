@@ -58,6 +58,11 @@ export interface PrintUnit {
 	stats: { overhang: number; bed: number; height: number };
 	/** What to watch when printing it, if anything. */
 	risks: string[];
+	/** Slicer settings it wants: supports under overhangs, a brim for a tall
+	 * part on a small footprint. Plates group parts that want the same. */
+	needs?: { support: boolean; brim: boolean };
+	/** Filament estimate for one print, grams of PLA at 15% infill. */
+	grams?: number;
 }
 
 export interface PlateItem {
@@ -67,9 +72,26 @@ export interface PlateItem {
 	rotated: boolean; // 90° about Z to fit
 }
 
+export type PlateSettings = 'plain' | 'brim' | 'support';
+
+/** One recommended build plate: what goes on it, where, and how to slice it. */
+export interface Plate {
+	items: PlateItem[];
+	title: string;
+	settings: PlateSettings;
+	/** Distinct shapes on the plate with counts, biggest first. */
+	contents: { name: string; count: number }[];
+	/** Tallest part, mm (sets the print time more than anything else). */
+	height: number;
+	grams: number;
+	/** Share of the bed covered by part footprints, 0..1. */
+	fill: number;
+	advice: string;
+}
+
 export interface PrintPlan {
 	units: PrintUnit[];
-	plates: PlateItem[][];
+	plates: Plate[];
 	warnings: string[];
 	/** Assembly notes for the parts list. */
 	notes: string[];
@@ -213,13 +235,46 @@ function size(m: MeshData): [number, number, number] {
 /** Lying on the face the pegs sit flush with: pillar axis along X. */
 const LYING: Affine = [0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0];
 
-function measure(m: MeshData): Pick<PrintUnit, 'stats' | 'risks'> {
+/** Rough filament use: three 0.4 mm perimeters plus top/bottom skins
+ * (about 1.2 mm of the surface) solid, the rest at 15% infill, PLA 1.24 g/cm³. */
+export function filamentGrams(m: MeshData): number {
+	const p = m.positions,
+		ix = m.indices;
+	let vol = 0,
+		area = 0;
+	for (let i = 0; i < ix.length; i += 3) {
+		const a = ix[i] * 3,
+			b = ix[i + 1] * 3,
+			c = ix[i + 2] * 3;
+		const ax = p[a],
+			ay = p[a + 1],
+			az = p[a + 2];
+		const ux = p[b] - ax,
+			uy = p[b + 1] - ay,
+			uz = p[b + 2] - az;
+		const vx = p[c] - ax,
+			vy = p[c + 1] - ay,
+			vz = p[c + 2] - az;
+		const nx = uy * vz - uz * vy,
+			ny = uz * vx - ux * vz,
+			nz = ux * vy - uy * vx;
+		area += Math.hypot(nx, ny, nz) / 2;
+		vol += (ax * nx + ay * ny + az * nz) / 6;
+	}
+	vol = Math.abs(vol);
+	const shell = Math.min(vol, area * 1.2);
+	return ((shell + 0.15 * (vol - shell)) * 1.24) / 1000;
+}
+
+function measure(m: MeshData): Pick<PrintUnit, 'stats' | 'risks' | 'needs' | 'grams'> {
 	const { over, base } = downArea(m);
 	const height = bounds(m).max[2];
 	const risks: string[] = [];
-	if (over > 150) risks.push(`needs support under about ${Math.round(over / 100)} cm²`);
-	if (height > 25 && height > 4 * Math.sqrt(Math.max(base, 1))) risks.push(`${Math.round(height)} mm tall on ${Math.round(base)} mm² of bed: use a brim`);
-	return { stats: { overhang: over, bed: base, height }, risks };
+	const support = over > 150;
+	const brim = height > 25 && height > 4 * Math.sqrt(Math.max(base, 1));
+	if (support) risks.push(`needs support under about ${Math.round(over / 100)} cm²`);
+	if (brim) risks.push(`${Math.round(height)} mm tall on ${Math.round(base)} mm² of bed: use a brim`);
+	return { stats: { overhang: over, bed: base, height }, risks, needs: { support, brim }, grams: filamentGrams(m) };
 }
 
 export interface PlanProgress {
@@ -337,45 +392,197 @@ export function buildPrintPlan(layout: Layout, opts: PrintOptions, progress?: Pl
 	return { units, plates: pack(units, opts), warnings, notes: [...notes] };
 }
 
-/** Shelf packing, biggest first. Items that don't fit any bed get a plate of their own. */
-export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap'>): PlateItem[][] {
-	const [W, D] = opts.bed;
-	const gap = opts.gap;
-	const items: { unit: number; w: number; d: number }[] = [];
-	units.forEach((u, i) => {
-		for (let c = 0; c < u.count; c++) items.push({ unit: i, w: u.size[0], d: u.size[1] });
-	});
-	items.sort((a, b) => Math.max(b.w, b.d) - Math.max(a.w, a.d));
-	type Shelf = { y: number; h: number; x: number };
-	const plates: { items: PlateItem[]; shelves: Shelf[]; top: number }[] = [];
-	const place = (it: (typeof items)[number]): boolean => {
-		for (const pl of plates) {
-			for (const rot of [false, true]) {
-				const w = rot ? it.d : it.w,
-					d = rot ? it.w : it.d;
-				for (const sh of pl.shelves) {
-					if (d <= sh.h && sh.x + w <= W) {
-						pl.items.push({ unit: it.unit, x: sh.x, y: sh.y, rotated: rot });
-						sh.x += w + gap;
-						return true;
-					}
-				}
-				if (pl.top + d <= D && w <= W) {
-					pl.shelves.push({ y: pl.top, h: d, x: w + gap });
-					pl.items.push({ unit: it.unit, x: 0, y: pl.top, rotated: rot });
-					pl.top += d + gap;
-					return true;
-				}
+// --- plates ---------------------------------------------------------------
+
+/** Clear border kept round each plate, mm (bed clips, brim, first-layer skirt). */
+const PLATE_MARGIN = 3;
+/** Extra spacing between parts that get a brim or supports, so neither fuses. */
+const GAP_FOR: Record<PlateSettings, number> = { plain: 0, brim: 8, support: 6 };
+const SETTINGS_ORDER: PlateSettings[] = ['plain', 'brim', 'support'];
+
+export function plateSettings(u: Pick<PrintUnit, 'needs'>): PlateSettings {
+	return u.needs?.support ? 'support' : u.needs?.brim ? 'brim' : 'plain';
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+type Fit = 'short-side' | 'area' | 'bottom-left';
+
+/** MaxRects bin, the usual near-optimal rectangle packer. */
+class Bin {
+	free: Rect[];
+	constructor(
+		readonly W: number,
+		readonly H: number,
+		readonly fit: Fit = 'short-side'
+	) {
+		this.free = [{ x: 0, y: 0, w: W, h: H }];
+	}
+	/** Best spot for a w×h box, trying both turns; lower score is better. */
+	find(w: number, h: number): { x: number; y: number; rot: boolean; score: number } | null {
+		let best: { x: number; y: number; rot: boolean; score: number } | null = null;
+		for (const rot of [false, true]) {
+			const bw = rot ? h : w,
+				bh = rot ? w : h;
+			for (const f of this.free) {
+				if (bw > f.w + 1e-9 || bh > f.h + 1e-9) continue;
+				const score =
+					this.fit === 'short-side'
+						? Math.min(f.w - bw, f.h - bh) * 1e6 + f.y * 1e3 + f.x
+						: this.fit === 'area'
+							? (f.w * f.h - bw * bh) * 1e3 + Math.min(f.w - bw, f.h - bh)
+							: (f.y + bh) * 1e4 + f.x;
+				if (!best || score < best.score) best = { x: f.x, y: f.y, rot, score };
 			}
 		}
-		return false;
-	};
-	for (const it of items) {
-		if (place(it)) continue;
-		plates.push({ items: [], shelves: [], top: 0 });
-		if (!place(it)) plates[plates.length - 1].items.push({ unit: it.unit, x: 0, y: 0, rotated: false });
+		return best;
 	}
-	return plates.map((p) => p.items);
+	use(r: Rect) {
+		const out: Rect[] = [];
+		for (const f of this.free) {
+			if (r.x >= f.x + f.w || r.x + r.w <= f.x || r.y >= f.y + f.h || r.y + r.h <= f.y) {
+				out.push(f);
+				continue;
+			}
+			if (r.x > f.x) out.push({ x: f.x, y: f.y, w: r.x - f.x, h: f.h });
+			if (r.x + r.w < f.x + f.w) out.push({ x: r.x + r.w, y: f.y, w: f.x + f.w - r.x - r.w, h: f.h });
+			if (r.y > f.y) out.push({ x: f.x, y: f.y, w: f.w, h: r.y - f.y });
+			if (r.y + r.h < f.y + f.h) out.push({ x: f.x, y: r.y + r.h, w: f.w, h: f.y + f.h - r.y - r.h });
+		}
+		const inside = (a: Rect, b: Rect) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+		this.free = out.filter((a, i) => a.w > 0.5 && a.h > 0.5 && !out.some((b, j) => j !== i && inside(a, b) && (!inside(b, a) || j < i)));
+	}
+}
+
+type Kind = 'baseplate' | 'track' | 'supports';
+const KIND_OF: Record<UnitKind, Kind> = { baseplate: 'baseplate', part: 'track', bridge: 'supports', pillar: 'supports' };
+const KIND_ORDER: Kind[] = ['baseplate', 'track', 'supports'];
+
+const ADVICE: Record<PlateSettings, string> = {
+	plain: 'Default settings, no supports.',
+	brim: 'Add a 5 mm brim: tall parts stand on a small footprint.',
+	support: 'Turn on supports (tree, from the build plate only) for this plate.'
+};
+
+type Box = { unit: number; w: number; d: number };
+
+/** Ways to order boxes before packing; the best result wins. */
+const ORDERS: ((a: Box, b: Box) => number)[] = [
+	(a, b) => b.w * b.d - a.w * a.d,
+	(a, b) => Math.max(b.w, b.d) - Math.max(a.w, a.d),
+	(a, b) => b.w + b.d - (a.w + a.d),
+	(a, b) => Math.min(b.w, b.d) - Math.min(a.w, a.d)
+];
+
+/** Pack boxes onto as few beds as possible, keeping a border where it fits. */
+function packBoxes(boxes: Box[], W: number, D: number, gap: number): PlateItem[][] {
+	let best: { plates: PlateItem[][]; score: number } | null = null;
+	for (const order of ORDERS)
+		for (const fit of ['short-side', 'area', 'bottom-left'] as Fit[]) {
+			const items = [...boxes].sort((a, b) => order(a, b) || a.unit - b.unit);
+			// boxes carry the gap on two sides, the bin gets it back once
+			const bins: { bin: Bin; items: PlateItem[]; area: number }[] = [];
+			const mk = (m: number) => ({ bin: new Bin(W - 2 * m + gap, D - 2 * m + gap, fit), items: [] as PlateItem[], area: 0 });
+			const put = (b: (typeof bins)[number], it: Box): boolean => {
+				const bw = it.w + gap,
+					bd = it.d + gap;
+				const f = b.bin.find(bw, bd);
+				if (!f) return false;
+				b.bin.use({ x: f.x, y: f.y, w: f.rot ? bd : bw, h: f.rot ? bw : bd });
+				b.items.push({ unit: it.unit, x: f.x, y: f.y, rotated: f.rot });
+				b.area += it.w * it.d;
+				return true;
+			};
+			for (const it of items) {
+				if (bins.some((b) => put(b, it))) continue;
+				// a fresh plate: with the border if it fits, else edge to edge, else
+				// on its own hanging over (the plan warns about it)
+				const b = [PLATE_MARGIN, 0].map(mk).find((b) => put(b, it));
+				if (b) bins.push(b);
+				else bins.push({ bin: new Bin(0, 0), items: [{ unit: it.unit, x: 0, y: 0, rotated: false }], area: it.w * it.d });
+			}
+			// fewest plates, then the fullest early plates (an emptier last one)
+			const score = bins.length * 1e6 - bins.reduce((a, b) => a + (b.area / (W * D)) ** 2, 0);
+			if (!best || score < best.score - 1e-9) best = { plates: bins.map((b) => b.items), score };
+		}
+	return best?.plates ?? [];
+}
+
+/**
+ * Recommended build plates. Parts that want the same slicer settings share
+ * plates (no supports, brim, supports), so each plate slices with one profile.
+ * Baseplate tiles get plates of their own when that costs no extra plate;
+ * otherwise track and pillars fill the space round them. Biggest parts go
+ * first and smaller ones fill the gaps (MaxRects, either way round, best of a
+ * few orderings). Each plate's parts are centred on the bed with a clear
+ * border. Parts too big for the bed get a plate of their own.
+ */
+export function pack(units: PrintUnit[], opts: Pick<PrintOptions, 'bed' | 'gap'>): Plate[] {
+	const [W, D] = opts.bed;
+	const raw: { settings: PlateSettings; items: PlateItem[] }[] = [];
+	for (const settings of SETTINGS_ORDER) {
+		const gap = opts.gap + GAP_FOR[settings];
+		const boxes: Box[] = [];
+		units.forEach((u, i) => {
+			if (plateSettings(u) === settings) for (let c = 0; c < u.count; c++) boxes.push({ unit: i, w: u.size[0], d: u.size[1] });
+		});
+		if (!boxes.length) continue;
+		const isBase = (b: Box) => units[b.unit].kind === 'baseplate';
+		const mixed = packBoxes(boxes, W, D, gap);
+		const apart = [...packBoxes(boxes.filter(isBase), W, D, gap), ...packBoxes(boxes.filter((b) => !isBase(b)), W, D, gap)];
+		for (const items of apart.length <= mixed.length ? apart : mixed) raw.push({ settings, items });
+	}
+
+	const plates = raw.map(({ settings, items }) => {
+		const dims = (it: PlateItem) => {
+			const s = units[it.unit].size;
+			return it.rotated ? [s[1], s[0]] : [s[0], s[1]];
+		};
+		// centre the group on the bed
+		let x0 = Infinity,
+			y0 = Infinity,
+			x1 = -Infinity,
+			y1 = -Infinity;
+		for (const it of items) {
+			const [w, d] = dims(it);
+			x0 = Math.min(x0, it.x);
+			y0 = Math.min(y0, it.y);
+			x1 = Math.max(x1, it.x + w);
+			y1 = Math.max(y1, it.y + d);
+		}
+		const dx = Math.max(0, (W - (x1 - x0)) / 2) - x0,
+			dy = Math.max(0, (D - (y1 - y0)) / 2) - y0;
+		const placed = items.map((it) => ({ ...it, x: it.x + dx, y: it.y + dy }));
+		const counts = new Map<number, number>();
+		let area = 0,
+			grams = 0,
+			height = 0;
+		for (const it of placed) {
+			const u = units[it.unit];
+			counts.set(it.unit, (counts.get(it.unit) ?? 0) + 1);
+			area += u.size[0] * u.size[1];
+			grams += u.grams ?? 0;
+			height = Math.max(height, u.size[2]);
+		}
+		const order = [...counts.keys()].sort((a, b) => units[b].size[0] * units[b].size[1] - units[a].size[0] * units[a].size[1]);
+		const kinds = KIND_ORDER.filter((k) => order.some((i) => KIND_OF[units[i].kind] === k));
+		const word = (k: Kind) => (k === 'supports' ? (order.some((i) => units[i].kind === 'bridge') ? 'pillars and bridges' : 'pillars') : k);
+		const title = kinds.map(word).join(' + ').replace(/^./, (c) => c.toUpperCase());
+		const plate: Plate = {
+			items: placed,
+			title,
+			settings,
+			contents: order.map((i) => ({ name: units[i].name, count: counts.get(i)! })),
+			height,
+			grams,
+			fill: Math.min(1, area / (W * D)),
+			advice: ADVICE[settings]
+		};
+		// print order: baseplate first (you build on it), then track, then
+		// supports; plates needing special settings after the plain ones
+		return { plate, rank: SETTINGS_ORDER.indexOf(settings) * 10 + KIND_ORDER.indexOf(kinds[0]) };
+	});
+	return plates.map((p, i) => ({ ...p, i })).sort((a, b) => a.rank - b.rank || a.i - b.i).map((p) => p.plate);
 }
 
 export function planStats(plan: PrintPlan): { objects: number; triangles: number } {
