@@ -1,38 +1,43 @@
-# create-svelte
+# blog.solgard.solutions
 
-Everything you need to build a Svelte project, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/main/packages/create-svelte).
+Source and content for [my blog](https://blog.solgard.solutions). SvelteKit, prerendered to static HTML and served by nginx.
 
-## Creating a project
+## Writing a post
 
-If you're seeing this, you've probably already done this step. Congrats!
+Add `content/posts/<slug>.md`. The file name becomes the URL: `/posts/<slug>`.
 
-```bash
-# create a new project in the current directory
-npm create svelte@latest
+```markdown
+---
+title: My post
+publishedAt: 2026-12-21
+updatedAt: 2026-12-22 # optional, used in the sitemap
+tags: [kubernetes, azure] # optional
+metaDescription: Shown in search results # optional, falls back to the first 150 characters
+---
 
-# create a new project in my-app
-npm create svelte@latest my-app
+Post body in markdown. Raw HTML is not rendered.
+
+![Alt text](/images/posts/my-post/picture.png)
 ```
 
-## Developing
+Images go in `static/images/posts/<slug>/`. Every file in `content/posts` is published on the next build, and this repo has no draft mode.
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+## Development
 
 ```bash
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+npm run build    # static output in build/, including sitemap.xml
+npm run check
+npm run test
 ```
 
-## Building
+Needs Node 20.19+, 22.12+ or 24+.
 
-To create a production version of your app:
+## Deploy
 
-```bash
-npm run build
-```
+A push to `main` builds the Docker image and pushes it to `ghcr.io/cosx/blog`. Pull requests only build it.
 
-You can preview the production build with `npm run preview`.
+## License
 
-> To deploy your app, you may need to install an [adapter](https://kit.svelte.dev/docs/adapters) for your target environment. 
+Code is [MIT](LICENSE). Posts and my own images in `content/` and `static/images/` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party material keeps its original license.
