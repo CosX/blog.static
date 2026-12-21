@@ -1,43 +1,89 @@
+<div align="center">
+
+<img src="static/android-chrome-192x192.png" alt="" width="72" height="72">
+
 # blog.solgard.solutions
 
-Source and content for [my blog](https://blog.solgard.solutions). SvelteKit, prerendered to static HTML and served by nginx.
+Notes on Kubernetes, Raspberry Pi, .NET and web development, plus a few things to play with.
 
-## Writing a post
+[**Read the blog**](https://blog.solgard.solutions) · [Browse posts as markdown](content/posts)
 
-Add `content/posts/<slug>.md`. The file name becomes the URL: `/posts/<slug>`.
+[![Build](https://github.com/CosX/blog.static/actions/workflows/docker-publish.yml/badge.svg?branch=main)](https://github.com/CosX/blog.static/actions/workflows/docker-publish.yml)
+
+</div>
+
+This is the source and content of my personal blog. Posts are markdown files, [SvelteKit](https://svelte.dev/docs/kit) turns them into static HTML, and nginx serves the result. Post pages ship no client-side framework code.
+
+## Demos
+
+These run in the browser, and the code is all in this repo.
+
+| Demo | What it does | Code |
+| --- | --- | --- |
+| [Marble run builder](https://blog.solgard.solutions/demos/marble-run) | Build a track, simulate it with real physics, export parts for 3D printing | [source](src/routes/demos/marble-run) |
+| [3D cellular automata](https://blog.solgard.solutions/demos/3d-cellular-automata) | Voxel grids up to 512³ on WebGPU, with custom rules | [source](src/routes/demos/3d-cellular-automata) |
+| [Sand game](https://blog.solgard.solutions/demos/sand-game) | Mix sand, water, fire and lava and see what reacts | [source](src/routes/demos/sand-game) |
+| [Minesweeper](https://blog.solgard.solutions/demos/minesweeper) | The classic, written in Svelte | [source](src/routes/demos/minesweeper) |
+
+## Run it locally
+
+Needs Node 20.19+, 22.12+ or 24+.
+
+```bash
+git clone https://github.com/CosX/blog.static.git
+cd blog.static
+npm install
+npm run dev
+```
+
+| Command | Does |
+| --- | --- |
+| `npm run build` | Writes the static site and `sitemap.xml` to `build/` |
+| `npm run preview` | Serves the production build |
+| `npm run check` | Type check |
+| `npm run test` | Unit tests, including headless physics runs for the marble run |
+
+## Write a post
+
+Create `content/posts/<slug>.md`. The file name becomes the URL, `/posts/<slug>`.
 
 ```markdown
 ---
 title: My post
 publishedAt: 2026-12-21
-updatedAt: 2026-12-22 # optional, used in the sitemap
-tags: [kubernetes, azure] # optional
-metaDescription: Shown in search results # optional, falls back to the first 150 characters
+tags: [kubernetes, azure]
+metaDescription: Shown in search results
 ---
 
-Post body in markdown. Raw HTML is not rendered.
+Post body in markdown.
 
 ![Alt text](/images/posts/my-post/picture.png)
 ```
 
-Images go in `static/images/posts/<slug>/`. Every file in `content/posts` is published on the next build, and this repo has no draft mode.
+- `title` and `publishedAt` are required. `updatedAt` is optional and sets the date in the sitemap.
+- Without `metaDescription`, the first 150 characters of the post are used.
+- Images go in `static/images/posts/<slug>/`.
+- Raw HTML is shown as text, not rendered.
+- There are no drafts: every file in `content/posts` is published.
 
-## Development
+## Project layout
 
-```bash
-npm install
-npm run dev
-npm run build    # static output in build/, including sitemap.xml
-npm run check
-npm run test
+```text
+content/posts/         posts
+static/images/posts/   post images
+src/lib/posts.js       reads and validates posts
+src/routes/            pages and demos
+scripts/               sitemap generator
 ```
-
-Needs Node 20.19+, 22.12+ or 24+.
 
 ## Deploy
 
-A push to `main` builds the Docker image and pushes it to `ghcr.io/cosx/blog`. Pull requests only build it.
+Every push to `main` builds a Docker image and publishes it as `ghcr.io/cosx/blog`. Pull requests only check that it builds.
+
+## Found a mistake?
+
+Typo, dead link or outdated advice: [open an issue](https://github.com/CosX/blog.static/issues) or send a pull request.
 
 ## License
 
-Code is [MIT](LICENSE). Posts and my own images in `content/` and `static/images/` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party material keeps its original license.
+Code is [MIT](LICENSE). Posts and my own images are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party material keeps its original license.
