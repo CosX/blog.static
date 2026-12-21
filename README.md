@@ -78,7 +78,7 @@ scripts/               sitemap generator
 
 ## Deploy
 
-Every push to `main` builds a Docker image and publishes it as `ghcr.io/cosx/blog`. Pull requests only check that it builds.
+Every push to `main` builds a Docker image and publishes it as `ghcr.io/cosx/blog`. It then pins that image in [amaterasu](https://github.com/CosX/amaterasu), my homelab config, which deploys it. Pull requests only check that it builds.
 
 ## Found a mistake?
 
