@@ -1,25 +1,11 @@
-import { createClient } from '@sanity/client';
 import fs from 'fs';
 import path from 'path';
+import { getPosts } from '../src/lib/posts.js';
 
 const SITE_URL = 'https://blog.solgard.solutions';
 
-const sanityClient = createClient({
-    projectId: 'hx6x3oye',
-    dataset: 'production',
-    apiVersion: '2021-08-31',
-    useCdn: false
-});
-
-async function generateSitemap() {
-    // Fetch all posts from Sanity with publication dates
-    const query = `*[_type == 'post'] | order(publishedAt desc) {
-        'slug': slug.current,
-        publishedAt,
-        _updatedAt
-    }`;
-    
-    const posts = await sanityClient.fetch(query);
+function generateSitemap() {
+    const posts = getPosts();
     
     // Static pages with their priorities and change frequencies
     const staticPages = [
@@ -46,10 +32,9 @@ async function generateSitemap() {
     
     // Add blog posts
     posts.forEach(post => {
-        const lastmod = post._updatedAt || post.publishedAt;
         xml += '  <url>\n';
         xml += `    <loc>${SITE_URL}/posts/${post.slug}</loc>\n`;
-        xml += `    <lastmod>${lastmod.split('T')[0]}</lastmod>\n`;
+        xml += `    <lastmod>${post.updatedAt.split('T')[0]}</lastmod>\n`;
         xml += `    <changefreq>monthly</changefreq>\n`;
         xml += `    <priority>0.8</priority>\n`;
         xml += '  </url>\n';
@@ -67,7 +52,4 @@ async function generateSitemap() {
     console.log(`✅ Sitemap generated with ${posts.length} posts and ${staticPages.length} static pages`);
 }
 
-generateSitemap().catch(err => {
-    console.error('❌ Error generating sitemap:', err);
-    process.exit(1);
-});
+generateSitemap();

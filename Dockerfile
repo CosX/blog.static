@@ -4,10 +4,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
-# Content lives in Sanity, not in the source tree, so an unchanged source tree
-# must still produce a fresh build. Vary this arg to invalidate the build layer.
-ARG CACHEBUST=0
-RUN echo "cachebust=$CACHEBUST" && npm run build
+RUN npm run build
 
 FROM nginx:alpine
 
