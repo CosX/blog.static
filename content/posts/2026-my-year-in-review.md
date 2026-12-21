@@ -129,9 +129,9 @@ I did the migration from a runbook in the repo:
 1. Shut down one Talos node to free RAM, then installed NixOS on a new VM with [nixos-anywhere](https://github.com/nix-community/nixos-anywhere).
 2. Moved the stateless services.
 3. Moved the stateful services one at a time: copy the volume to the VM, then point the app’s DNS rewrite and tunnel route at it.
-4. Shut down the last two Talos nodes and passed the RTX 2080 and the Zigbee stick through to the new VM, in a window of about 45 minutes.
+4. Shut down the last two Talos nodes and passed the RTX 2080 and the Zigbee stick through to the new VM.
 
-The cutover finished at 23:15, and a test encode confirmed NVENC works. A few services needed more than a copy:
+After the cutover, a test encode confirmed that NVENC works. A few services needed more than a copy:
 
 - I restored the Immich dump into a fresh database made by the NixOS module, leaving out the Postgres extensions so the nixpkgs versions stayed.
 - The old Jellyfin image had written its transcode path into `encoding.xml`, and Jellyfin wouldn’t start until I changed it to `/var/cache/jellyfin/transcodes`.
