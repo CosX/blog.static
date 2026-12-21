@@ -40,4 +40,4 @@ Run a single test: `npx vitest run path/to/file.test.ts` (or `npx vitest -t "nam
 
 ## Deploy
 
-`Dockerfile`: node build stage -> nginx:alpine serving `build/` with `nginx.conf` (`try_files $uri $uri/ $uri.html =404`). `.github/workflows/docker-publish.yml` builds on push/PR to `main` and pushes to `ghcr.io/cosx/blog` only from `main`. The `pin-homelab` job then runs `scripts/pin-homelab.sh`, which commits the new tag and digest to `modules/web.nix` in `CosX/amaterasu`; comin on the host deploys it. It needs the `AMATERASU_DEPLOY_KEY` secret (write deploy key on amaterasu).
+`Dockerfile`: node build stage -> nginx:alpine serving `build/` with `nginx.conf` (`try_files $uri $uri.html $uri/ =404`; `.html` must come before the directory because `posts/<slug>/__data.json` creates one). `.github/workflows/docker-publish.yml` builds on push/PR to `main` and pushes to `ghcr.io/cosx/blog` only from `main`. The `pin-homelab` job then runs `scripts/pin-homelab.sh`, which commits the new tag and digest to `modules/web.nix` in `CosX/amaterasu`; comin on the host deploys it. It needs the `AMATERASU_DEPLOY_KEY` secret (write deploy key on amaterasu).
