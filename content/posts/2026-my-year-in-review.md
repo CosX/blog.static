@@ -140,8 +140,6 @@ The cutover finished at 23:15, and a test encode confirmed NVENC works. A few se
 
 The day after, I added Prometheus exporters for the GPU, Podman, Postgres and Caddy, and a Grafana dashboard written in Nix.
 
-The Talos VMs are stopped, not deleted. If the new VM runs a week without problems, I’ll delete them, archive the old repo and rotate the secrets that came across with the old age key.
-
 ## Wrapped up
 
 2026 was an important and formative year for software developers. If you were to tell me how we work now vs. how we worked in 2025, I simply wouldn’t believe you. The vast grasp that we’re able to reach with prompting is astonishing. This is reflected in both my professional and personal projects. With that velocity, however, it’s easier than ever to become reckless. The operational tax that AI creates is real. This is mostly because of two factors: we create more and understand less of what we create.
