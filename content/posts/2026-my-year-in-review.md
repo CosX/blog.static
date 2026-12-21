@@ -102,7 +102,7 @@ April was the cluster’s busiest month: the GPU, UniFi and the Proxmox proxy al
 
 In October I drained the nodes one at a time. One node picked up the evicted pods plus Longhorn’s replica rebuilds, ran out of its 8 GB of memory, and took Longhorn’s instance manager down with it. 14 volumes faulted for a while. From then on I limited rebuilds to one per node and waited until every volume was healthy before draining the next node. Memory is also why I stayed on Longhorn 1.12.1, since 1.13 adds more instance-manager pods per node.
 
-Cilium’s LoadBalancer pool overlapped the router’s DHCP range. Cilium answers ARP for its IPs, so when the router offered one of them to my 3D printer, the printer declined it and dropped off the network. I shrank the Cilium pool to .60–.99 and gave the printer a reservation. I still need to move the router’s DHCP pool out of that range.
+Cilium’s LoadBalancer pool overlapped the router’s DHCP range. Cilium answers ARP for its IPs, so when the router offered one of them to my 3D printer, the printer declined it and dropped off the network. I shrank the Cilium pool to .60–.99 and gave the printer a reservation.
 
 Prometheus filled its volume, so I grew it to 16 Gi and capped the TSDB by size. In December the nodes ran low on disk, and Jellyfin couldn’t roll out until I cleared space.
 
