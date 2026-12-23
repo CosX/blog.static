@@ -32,7 +32,7 @@ We need to figure out the measurements for our boards. I did this by feel, but f
 * Cutout in the top for controller box: 10x30cm
 * Four legs for support: 60cm
 
-![](/images/posts/making-an-arcade-cocktail-table-raspberry-pi-3b-and-retropie-build/tinkercad.png)
+![](/images/posts/making-an-arcade-cocktail-table-raspberry-pi-3b-and-retropie-build/tinkercad.webp)
 
 ## Assembly 
 

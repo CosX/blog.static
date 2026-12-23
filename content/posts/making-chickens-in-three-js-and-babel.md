@@ -14,7 +14,7 @@ I had this idea. How do I make an interesting example of exponential growth in 3
 
 ## The pretty chicken
 I'm started picking up [blender](https://www.blender.org/) for this small project. I used a finished model of a chicken from the mobile game [Crossy Road](http://www.crossyroad.com/). All props to [ERRAWR](https://www.youtube.com/watch?v=rSQRwEJp_c0) for this model. All I did was animating the chicken. 
-![Animated blocky chicken](/images/posts/making-chickens-in-three-js-and-babel/animated-blocky-chicken.gif)
+![Animated blocky chicken](/images/posts/making-chickens-in-three-js-and-babel/animated-blocky-chicken.webp)
 After making the chicken move, I exported three components with the [three.js json exporter for blender](https://github.com/mrdoob/three.js/tree/master/utils/exporters/blender). Body, foot 1 and foot 2. This is because they have separate animation. We are later going to use this model to build our chicken in three.js.
 ## Gulp and ES6
 In the theme of experimental, I write all the Javascript in this application in ES6. This is transpiled with babel and browserify in my local solution. All building is done in Gulp. Here is the gulpfile.js:
@@ -238,5 +238,5 @@ draw(){
 
 ## Finished
 And that's it! That's the key elements of this chicken army. The results should look like this:
-![Chickens laying eggs](/images/posts/making-chickens-in-three-js-and-babel/chickens-laying-eggs.gif)
+![Chickens laying eggs](/images/posts/making-chickens-in-three-js-and-babel/chickens-laying-eggs.webp)
 And it keeps growing! Until your browser breaks. You can check out this full example on [codepen](http://codepen.io/CosX/pen/GpZPwq). 

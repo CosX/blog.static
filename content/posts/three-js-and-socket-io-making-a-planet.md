@@ -86,5 +86,5 @@ updateMovement(mesh){
 
 ## Result
 The result looks a little like this! I'm really excited on how this turned out. I hope that you check this out and perhaps make some new friends along the way! I plan to implement support for multiple animals and maybe water in the future. Let me know if there is something you want to be added to this experiment! Make sure to check out the code on [github](https://github.com/CosX/Animal-World) and [codepen](http://codepen.io/CosX/pen/gagPQy)!
-![Cows walking on planet](/images/posts/three-js-and-socket-io-making-a-planet/cows-walking-on-planet.gif)
+![Cows walking on planet](/images/posts/three-js-and-socket-io-making-a-planet/cows-walking-on-planet.webp)
 See you on another planet!

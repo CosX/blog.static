@@ -340,4 +340,4 @@ public class TagService : ITagService
 ```
 
 Now we should be able to generate new tags on the fly and get a nice slick interface that is a joy to use :)
-![Typing and selecting tags](/images/posts/how-to-create-tags-field-with-selectionfactory-in-episerver/typing-and-selecting-tags.gif)
+![Typing and selecting tags](/images/posts/how-to-create-tags-field-with-selectionfactory-in-episerver/typing-and-selecting-tags.webp)

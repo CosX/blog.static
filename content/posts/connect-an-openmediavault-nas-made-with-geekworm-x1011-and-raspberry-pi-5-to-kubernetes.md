@@ -12,7 +12,7 @@ As a follow-up to the[ build of my Laptop Cluster](https://blog.solgard.solution
 
 ## Setup the Raspberry Pi
 
-![NAS ingrediants](/images/posts/connect-an-openmediavault-nas-made-with-geekworm-x1011-and-raspberry-pi-5-to-kubernetes/nas-ingrediants.png)
+![NAS ingrediants](/images/posts/connect-an-openmediavault-nas-made-with-geekworm-x1011-and-raspberry-pi-5-to-kubernetes/nas-ingrediants.webp)
 
 Assembly of the Raspberry Pi and [Geekworm X1011](https://geekworm.com/products/x1011) is relatively easy. The Geekworm X1011 board is what you need to attach several NVMe drives to a Raspberry Pi, converting it into a low-cost and small in size NAS solution.
 
@@ -26,13 +26,13 @@ wget -O - https://raw.githubusercontent.com/OpenMediaVault-Plugin-Developers/ins
 
 3. **Create the Admin User:** Once installed, access the OMV web interface, typically at `http://<your-raspberry-pi-ip>`, using the default credentials to log in before you create a new admin user and change the default password for security reasons.
 
-![Nas, fully assembled](/images/posts/connect-an-openmediavault-nas-made-with-geekworm-x1011-and-raspberry-pi-5-to-kubernetes/nas-fully-assembled.png)
+![Nas, fully assembled](/images/posts/connect-an-openmediavault-nas-made-with-geekworm-x1011-and-raspberry-pi-5-to-kubernetes/nas-fully-assembled.webp)
 
 ## Choosing the Disk Configuration
 
 Currently, I have connected four 1 TB Crucial P3 NVMe drives to the X1011 board. For managing such storage, I went with ZFS since it's really feature-rich concerning data integrity and quite flexible in general. I have used RAIDZ1, providing redundancy level equal to RAID 5, meaning I could lose one drive without facing data loss. This setup gave me about 2.7 TB of usable storage space with redundancy.
 
-![Four 1 TB Crucial P3 NVMe drives on a X1011 board](/images/posts/connect-an-openmediavault-nas-made-with-geekworm-x1011-and-raspberry-pi-5-to-kubernetes/four-1-tb-crucial-p3-nvme-drives-on-a-x1011-board.png)
+![Four 1 TB Crucial P3 NVMe drives on a X1011 board](/images/posts/connect-an-openmediavault-nas-made-with-geekworm-x1011-and-raspberry-pi-5-to-kubernetes/four-1-tb-crucial-p3-nvme-drives-on-a-x1011-board.webp)
 
 To manage ZFS on OpenMediaVault, I used the `openmediavault-zfs` plugin, which provided a simple way of creating and managing, and monitoring ZFS pools and datasets.
 

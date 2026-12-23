@@ -17,7 +17,7 @@ There are many reasons to utilize your old hardware:
 ## Turning old laptops into servers
 A home lab can come in many different variations and sizes. The simplest home labs run on consumer-grade machines that you already use, and the most advanced ones are comparable to enterprise-grade server setups. It's really what you make it to be. If you're like me, you probably have some old hardware dusting away in your home. In my case, I found 3 old laptops from my student years and early career. They pack the same punch as many modern single-board computers and I think it's a shame that these computers go un-utilized. Let's put them to use and make ourselves a home lab! 
 
-![A messy home lab setup](/images/posts/create-a-low-power-home-lab-using-k3s-and-old-laptops/a-messy-home-lab-setup.png)
+![A messy home lab setup](/images/posts/create-a-low-power-home-lab-using-k3s-and-old-laptops/a-messy-home-lab-setup.webp)
 This was my rig for a little while! A true [MacGyver](https://en.wikipedia.org/wiki/MacGyver) setup! Don't worry, I'll clean it up later...
 
 These are the laptops (victims) in question:
@@ -27,7 +27,7 @@ These are the laptops (victims) in question:
 
 I initially wanted to keep the hardware of the laptops untouched and merely focus on the software aspect, but I wanted to fit these into a server rack so I removed their guts and shoved them into a 3d printed case.
 
-![A 3D printed server rack](/images/posts/create-a-low-power-home-lab-using-k3s-and-old-laptops/a-3d-printed-server-rack.png)
+![A 3D printed server rack](/images/posts/create-a-low-power-home-lab-using-k3s-and-old-laptops/a-3d-printed-server-rack.webp)
 
 ### BIOS settings
 Before setting up the machines it's a good idea to update the BIOS. This is generally easier to do on Windows as it is better supported.
@@ -218,7 +218,7 @@ altogether
 
 This tool breaks down the power consumption per service and monitors the usage over time. This allows us to make changes to the cluster and see the power impact of our actions. Kepler has a pre-configured dashboard to visualize the power draw for workloads and namespaces. Kepler has pre-configured dashboards in Grafana.
 
-![Screenshot of Kepler in Grafana](/images/posts/create-a-low-power-home-lab-using-k3s-and-old-laptops/screenshot-of-kepler-in-grafana.png)
+![Screenshot of Kepler in Grafana](/images/posts/create-a-low-power-home-lab-using-k3s-and-old-laptops/screenshot-of-kepler-in-grafana.webp)
 
 This cluster seems to running on an average of 0.03 kWh. That would equate to a monthly cost of 16,5 NOK (1,52 USD) given a kWh rate of 0,767 NOK (0,07 USD). Just for fun and in the spirit of comparing apples to oranges, the minimal "free" tier to an AKS cluster would be a monthly cost of 35,34 USD (1 VM, 4 GB RAM).  
 

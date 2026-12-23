@@ -52,7 +52,7 @@ The DS18B20 temperature sensors are digital and require no additional converters
 
 All of the above put together will look something like this:
 
-![Schematic for watering irrigation system](/images/posts/watering-herbs-with-raspberry-pi-smart-irrigation-system-made-with-sensors-and-azure-iot-central/watering-bb.png)
+![Schematic for watering irrigation system](/images/posts/watering-herbs-with-raspberry-pi-smart-irrigation-system-made-with-sensors-and-azure-iot-central/watering-bb.webp)
 
 Here's the wiring IRL in all its messy glory.
 
