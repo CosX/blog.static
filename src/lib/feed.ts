@@ -12,15 +12,10 @@ function escapeXml(text: string): string {
 		.replace(/'/g, '&apos;');
 }
 
-/** Root-relative src/href (e.g. /images/posts/...) made absolute: feed readers do not resolve them against the site. */
 export function absolutizeUrls(html: string): string {
 	return html.replace(/\b(src|href)="\/(?!\/)/g, `$1="${SITE_URL}/`);
 }
 
-/**
- * Atom 1.0 feed of every post, newest first, with the full rendered body.
- * @param render turns a post's markdown into HTML
- */
 export function buildAtomFeed(posts: Post[], render: (markdown: string) => string): string {
 	const updated = posts.reduce((latest, post) => (post.updatedAt > latest ? post.updatedAt : latest), '1970-01-01T00:00:00.000Z');
 
