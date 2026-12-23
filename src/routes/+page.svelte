@@ -19,7 +19,7 @@
 	<img class="avatar w-40 h-40 rounded-full mb-4" src="/images/karl-solgard-modified.png" alt="" height="160" width="160">
 </div>
 <h1>Karl Solgård</h1>
-<p class="mb-4">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>. Email me: <a href="mailto:karl@solgard.solutions">karl@solgard.solutions</a></p>
+<p class="mb-4">Norwegian software developer. Eager to learn and to share knowledge. Sharing is caring! Follow on social: <a href="https://twitter.com/KarlSolgard">Twitter</a> and <a href="https://www.linkedin.com/in/karl-solg%C3%A5rd-2203228b/">LinkedIn</a>. Email me: <a href="mailto:karl@solgard.solutions">karl@solgard.solutions</a>. Subscribe with the <a href="/feed.xml">Atom feed</a>.</p>
 <hr class="rule" />
 
 <nav aria-labelledby="posts-heading">

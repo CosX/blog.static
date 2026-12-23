@@ -9,6 +9,10 @@
 	const isPost = page.url.pathname.startsWith('/posts/');
 </script>
 
+<svelte:head>
+	<link rel="alternate" type="application/atom+xml" title="Karl Solgård" href="https://blog.solgard.solutions/feed.xml" />
+</svelte:head>
+
 <a class="skip-link" href="#main-content">Skip to content</a>
 
 <div class="container w-full md:max-w-3xl mx-auto pt-4 sm:pt-20 px-4 pb-16">
